@@ -2,7 +2,7 @@
 
 A web-based Library Management System developed using native PHP and MySQL.
 
-This project is designed as a collaborative development practice project to implement application development, containerization, automated testing, and CI/CD pipelines using GitHub Actions.
+This project is a collaborative development practice project covering application development, containerization, automated testing, and CI/CD pipelines with GitHub Actions.
 
 ## Project Objectives
 
@@ -38,18 +38,15 @@ This project is designed as a collaborative development practice project to impl
 
 ### In Scope
 
-- Dashboard
-- Book listing
-- Add books
-- View book details
-- Update books
-- Delete books
-- Search books
+- Dashboard with book, category, and copy totals plus recently added books
+- Book listing with pagination
+- Add, view, update, and delete books
+- Search books by title, author, or ISBN
 - Book category management
-- Input validation
-- Database integration
+- Input validation and ISBN uniqueness
+- Database integration with prepared statements
 - Docker environment
-- Automated testing
+- Automated unit and integration testing
 - CI/CD pipeline
 
 ### Out of Scope
@@ -63,48 +60,166 @@ This project is designed as a collaborative development practice project to impl
 
 These features may be considered for future development.
 
-## Project Documentation
+## Quick Start
 
-| Document | Description |
-|---|---|
-| [Project Brief](docs/PROJECT_BRIEF.md) | Project overview, objectives, scope, constraints, and success criteria |
-| [Requirement Analysis](docs/REQUIREMENTS.md) | Functional requirements, non-functional requirements, priorities, and acceptance criteria |
-| [System Design](docs/SYSTEM_DESIGN.md) | Technology stack, architecture, database design, directory structure, and CI/CD design |
+Requirements: Docker and Docker Compose.
 
-## Development Environment
+```bash
+cp .env.example .env
+docker compose up -d --build
+```
 
-The project will use Docker and Docker Compose to provide a consistent development environment.
+Open <http://localhost:8080>.
 
-Developers will be able to run the application without manually installing PHP, Apache, or MySQL on their local machines.
+The database container creates the schema and demo data automatically the first time its volume is created. To reset the database:
+
+```bash
+docker compose down -v
+docker compose up -d
+```
+
+Useful commands:
+
+```bash
+docker compose logs -f          # follow logs
+docker compose down             # stop containers (data is kept)
+docker compose exec db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" library'
+```
+
+The application runs at `http://localhost:8080` and MySQL is exposed on host port `3307` by default. Both can be changed in `.env`.
+
+### Browse the database with phpMyAdmin
+
+phpMyAdmin is an optional `tools` service, so it is not started by default and is not part of the production deployment:
+
+```bash
+docker compose --profile tools up -d phpmyadmin
+```
+
+Open <http://localhost:8081> and log in with `library` / your `DB_PASSWORD`, or `root` / `DB_ROOT_PASSWORD`. The server (`db`) is preconfigured. Change the host port with `PMA_PORT` in `.env`.
+
+Stop it with:
+
+```bash
+docker compose --profile tools stop phpmyadmin
+```
+
+## Project Structure
+
+```text
+library-ims/
+├── app/
+│   ├── Controllers/        # Book, Category, Dashboard controllers
+│   ├── Core/               # Database, Router, Validator, helpers
+│   ├── Models/             # Book, Category
+│   └── views/              # PHP templates and layout
+├── config/config.php       # Configuration from environment variables
+├── database/               # schema.sql and seed.sql
+├── docker/                 # Apache virtual host
+├── public/                 # Document root (index.php, assets)
+├── tests/                  # PHPUnit unit and integration tests
+├── .github/workflows/      # CI and CD pipelines
+├── Dockerfile
+├── compose.yaml
+├── composer.json
+└── phpunit.xml
+```
+
+All requests enter through `public/index.php`; `App\Core\Router` maps the path to a controller, controllers use models, and views render the HTML.
+
+## Configuration
+
+Configuration is read from environment variables (see `.env.example`):
+
+| Variable | Purpose | Default |
+|---|---|---|
+| `APP_ENV` | `local` or `production` | `local` |
+| `APP_PORT` | Host port for the web app | `8080` |
+| `DB_NAME` | Database name | `library` |
+| `DB_USER` | Database user | `library` |
+| `DB_PASSWORD` | Database password | `secret` |
+| `DB_ROOT_PASSWORD` | MySQL root password | `rootsecret` |
+| `DB_PORT_FORWARD` | Host port for MySQL | `3307` |
+| `APP_IMAGE` | Prebuilt image used by CD | local build |
+
+`.env` is ignored by Git. Commit only `.env.example`.
+
+## Testing
+
+Install dependencies and run the suite:
+
+```bash
+composer install
+vendor/bin/phpunit
+```
+
+- `tests/Unit` tests validation and runs without a database.
+- `tests/Integration` tests book CRUD, search, pagination, and category rules against MySQL. These tests skip automatically when MySQL is unreachable.
+
+To run integration tests against the Docker database, create a separate test database first (the tests truncate only this database):
+
+```bash
+docker compose exec db mysql -uroot -prootsecret -e "CREATE DATABASE IF NOT EXISTS library_test"
+DB_HOST=127.0.0.1 DB_PORT=3307 DB_NAME=library_test DB_USER=root DB_PASSWORD=rootsecret \
+  vendor/bin/phpunit
+```
+
+On Windows PowerShell, set the variables with `$env:DB_HOST="127.0.0.1"` (and so on) before running PHPUnit.
+
+## Database Across Environments
+
+The short answer: **the schema and database engine can be identical in every environment, but the data should not be shared.**
+
+- **Same schema everywhere: yes.** `database/schema.sql` is the single source of truth and runs against the same `mysql:8.4` image in development, CI, and production. `database/seed.sql` provides the same starting data.
+- **Same live data everywhere: technically possible, not recommended.** You could point `DB_HOST`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD` of every environment at one MySQL server. That makes local experiments and integration tests able to corrupt production data, exposes the database to more networks, and removes the ability to test destructive changes safely.
+- **Recommended setup:** one schema, one seed, one MySQL version, but a separate database instance per environment. Development uses the `db` service in `compose.yaml`, CI uses an ephemeral MySQL service container, and production uses its own MySQL container or managed database. All three apply the same `schema.sql`.
+
+If the assignment requires a single shared database, set the same `DB_*` values in every environment and do not run the integration tests against it (they delete rows). CI would also need network access to that server.
+
+## CI/CD Pipeline
+
+### Continuous Integration
+
+`.github/workflows/ci.yml` runs on pushes and pull requests to `main` and `development`:
+
+1. Checkout the repository.
+2. Set up PHP 8.4 with `pdo_mysql`.
+3. Install Composer dependencies.
+4. Validate PHP syntax.
+5. Run PHPUnit against a MySQL 8.4 service container.
+6. Run `composer audit` for dependency vulnerabilities.
+7. Build the Docker image.
+8. Package `library-management-system.zip` and upload it as a workflow artifact.
+
+The pipeline fails if any required step fails. Download the artifact from the Actions run page.
+
+### Continuous Deployment
+
+`.github/workflows/cd.yml` runs after the CI workflow succeeds on `main`:
+
+1. Build the image and push it to GitHub Container Registry (`ghcr.io/<owner>/<repo>`).
+2. If deployment is configured, connect over SSH and run `docker compose pull app && docker compose up -d`.
+
+To enable the deploy job, create the repository variable `DEPLOY_HOST` and the secrets `DEPLOY_USER` and `DEPLOY_SSH_KEY`. Optional variables: `DEPLOY_PATH` (default `/opt/library-ims`) and `DEPLOY_PORT` (default `8080`). The server needs a copy of `compose.yaml` and `.env` with `APP_IMAGE=ghcr.io/<owner>/<repo>:latest`; if the package is private, run `docker login ghcr.io` on the server first.
 
 ## Development Workflow
-
-The project uses Git and GitHub for version control and collaborative development.
 
 | Branch | Purpose |
 |---|---|
 | `main` | Stable release branch |
-| `develop` | Integration branch |
+| `development` | Integration branch |
 | `feature/*` | Feature development |
 | `fix/*` | Bug fixes |
 
-Changes will be developed through feature branches and integrated into `develop` using Pull Requests.
+Changes are developed on feature branches and integrated into `development` through Pull Requests. Releases are merged from `development` to `main`, which triggers deployment.
 
-## CI/CD Pipeline
+## Project Documentation
 
-The project uses GitHub Actions with GitHub-hosted runners to automate the development workflow.
-
-The planned pipeline includes:
-
-1. Source code checkout
-2. Environment setup
-3. Dependency installation
-4. Code validation
-5. Automated testing
-6. Security scanning
-7. Docker image build
-8. Build artifact generation
-9. Deployment automation
+| Document | Description |
+|---|---|
+| [Project Brief](docs/1-PROJECT-BRIEF.md) | Project overview, objectives, scope, constraints, and success criteria |
+| [Requirement Analysis](docs/2-REQUIREMENTS.md) | Functional requirements, non-functional requirements, priorities, and acceptance criteria |
+| [System Design](docs/3-SYSTEM-DESIGN.md) | Technology stack, architecture, database design, directory structure, and CI/CD design |
 
 ## Team
 
@@ -113,6 +228,6 @@ The planned pipeline includes:
 
 ## Project Status
 
-**Current Stage:** Repository & Environment Setup
+**Current Stage:** Application implemented; Docker, tests, and CI/CD configured.
 
-The project is currently preparing its repository, development environment, Docker configuration, and CI/CD infrastructure.
+Book CRUD, search, pagination, categories, dashboard, validation, Docker Compose, PHPUnit tests, and GitHub Actions workflows are in place.

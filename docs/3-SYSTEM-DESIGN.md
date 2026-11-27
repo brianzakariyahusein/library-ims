@@ -108,10 +108,11 @@ The project will use a modular PHP directory structure.
 ```text
 library-management-system/
 ├── app/
-│   ├── controllers/
+│   ├── Controllers/
 │   │   ├── BookController.php
-│   │   └── CategoryController.php
-│   ├── models/
+│   │   ├── CategoryController.php
+│   │   └── DashboardController.php
+│   ├── Models/
 │   │   ├── Book.php
 │   │   └── Category.php
 │   ├── views/
@@ -128,7 +129,7 @@ library-management-system/
 │   │   │   └── edit.php
 │   │   └── categories/
 │   │       └── index.php
-│   └── core/
+│   └── Core/
 │       ├── Database.php
 │       ├── Router.php
 │       └── Validator.php

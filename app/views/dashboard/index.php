@@ -1,0 +1,54 @@
+<?php require __DIR__ . '/../layouts/header.php'; ?>
+
+<section class="stats">
+    <article class="stat">
+        <span class="stat-label">Books</span>
+        <strong class="stat-value"><?= (int) $bookCount ?></strong>
+    </article>
+    <article class="stat">
+        <span class="stat-label">Categories</span>
+        <strong class="stat-value"><?= (int) $categoryCount ?></strong>
+    </article>
+    <article class="stat">
+        <span class="stat-label">Copies</span>
+        <strong class="stat-value"><?= (int) $copyCount ?></strong>
+    </article>
+</section>
+
+<section class="panel">
+    <div class="panel-head">
+        <h2>Recently added</h2>
+        <a class="button" href="<?= e(url('books/create')) ?>">Add book</a>
+    </div>
+
+    <?php if ($recent === []): ?>
+        <p class="empty">No books yet. Add your first book to get started.</p>
+    <?php else: ?>
+        <table>
+            <thead>
+            <tr>
+                <th>Title</th>
+                <th>Author</th>
+                <th>Category</th>
+                <th>Year</th>
+                <th>Copies</th>
+                <th></th>
+            </tr>
+            </thead>
+            <tbody>
+            <?php foreach ($recent as $book): ?>
+                <tr>
+                    <td><?= e($book['title']) ?></td>
+                    <td><?= e($book['author']) ?></td>
+                    <td><?= e($book['category_name']) ?></td>
+                    <td><?= (int) $book['publication_year'] ?></td>
+                    <td><?= (int) $book['total_copies'] ?></td>
+                    <td><a href="<?= e(url('books/' . $book['id'])) ?>">View</a></td>
+                </tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table>
+    <?php endif; ?>
+</section>
+
+<?php require __DIR__ . '/../layouts/footer.php'; ?>

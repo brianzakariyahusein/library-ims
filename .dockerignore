@@ -1,0 +1,13 @@
+.git
+.gitignore
+.github
+.env
+.env.*
+!.env.example
+vendor
+tests
+docs
+dist
+.phpunit.cache
+coverage
+README.md
