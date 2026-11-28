@@ -265,7 +265,7 @@ Changes are developed on feature branches and integrated into `development` thro
 ## Team
 
 - Brian Zakariya
-- [Team Member Name]
+- Fadlan Adli
 
 ## Project Status
 
