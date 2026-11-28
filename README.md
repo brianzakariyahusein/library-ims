@@ -1,18 +1,29 @@
 # Library Management System
 
-A web-based Library Management System developed using native PHP and MySQL.
+An internal web application for library administrators and staff, built with native PHP and MySQL.
 
-This project is a collaborative development practice project covering application development, containerization, automated testing, and CI/CD pipelines with GitHub Actions.
+It manages books, categories, shelves, members, borrowing, returns, and fines. The system is not for students or visitors. Only Admin and Staff log in to use it.
+
+This is a collaborative development practice project covering application development, containerization, automated testing, and CI/CD pipelines with GitHub Actions.
 
 ## Project Objectives
 
-- Develop a Library Management System with Book CRUD functionality.
+- Develop a Library Management System for administrators and staff.
 - Implement a web application using native PHP.
 - Use MySQL as the relational database.
 - Standardize the development environment using Docker and Docker Compose.
 - Practice collaborative development using Git and GitHub.
 - Implement CI/CD automation using GitHub Actions.
 - Understand GitHub-hosted runners and pipeline execution.
+
+## Roles
+
+| Role | Access |
+|---|---|
+| Admin | Everything, including staff management |
+| Staff | Everything except creating, editing, or deleting staff accounts |
+
+Members (people who borrow books) are records managed by Admin and Staff. They do not have accounts.
 
 ## Technology Stack
 
@@ -21,7 +32,7 @@ This project is a collaborative development practice project covering applicatio
 | PHP 8.4 | Backend development |
 | Native PHP | Application development without a framework |
 | HTML5 | Page markup |
-| CSS3 | User interface styling |
+| CSS3 | User interface styling, split per page |
 | JavaScript | Frontend interactions |
 | MySQL 8.4 | Relational database |
 | Apache | Web server |
@@ -36,29 +47,39 @@ This project is a collaborative development practice project covering applicatio
 
 ## Project Scope
 
-### In Scope
+### Implemented
 
 - Dashboard with book, category, and copy totals plus recently added books
-- Book listing with pagination
+- Book listing with pagination and search (title, author, ISBN)
 - Add, view, update, and delete books
-- Search books by title, author, or ISBN
 - Book category management
 - Input validation and ISBN uniqueness
 - Database integration with prepared statements
+- CSRF protection on all state-changing requests
 - Docker environment
-- Automated unit and integration testing
+- Automated unit and integration tests
 - CI/CD pipeline
+
+### Planned
+
+- Login and logout, with role-based access (Admin, Staff)
+- Staff management (Admin only)
+- Member management
+- Shelf management
+- Borrowing, returns, and fines
+- Sidebar navigation grouped by section
+- Book sorting
+- Book cover images
+- CSV export
 
 ### Out of Scope
 
-- Book borrowing and returning
-- Member management
-- Fine calculation
-- Book reservation system
+- Public catalog or any page for students and visitors
+- Member login or self-service
+- Book reservations
 - Barcode scanning
 - Book recommendation system
-
-These features may be considered for future development.
+- Email or SMS notifications
 
 ## Quick Start
 
@@ -109,23 +130,39 @@ docker compose --profile tools stop phpmyadmin
 ```text
 library-ims/
 ├── app/
-│   ├── Controllers/        # Book, Category, Dashboard controllers
-│   ├── Core/               # Database, Router, Validator, helpers
-│   ├── Models/             # Book, Category
-│   └── views/              # PHP templates and layout
+│   ├── Controllers/        # Book, Category, Dashboard (Planned: Auth, Staff, Shelf, Member, Loan, Return, Fine)
+│   ├── Core/               # Database, Router, Validator, helpers (Planned: Auth, Middleware)
+│   ├── Models/             # Book, Category (Planned: User, Shelf, Member, Loan, Fine)
+│   ├── Services/           # Planned: LoanService, FineService
+│   └── views/              # PHP templates and layouts
 ├── config/config.php       # Configuration from environment variables
-├── database/               # schema.sql and seed.sql
+├── database/               # schema.sql and seed.sql (Planned: migrations/)
 ├── docker/                 # Apache virtual host
+├── docs/                   # Project brief, requirements, system design
 ├── public/                 # Document root (index.php, assets)
+│   └── assets/css/         # base, layout, components, and pages/ (Planned split)
 ├── tests/                  # PHPUnit unit and integration tests
-├── .github/workflows/      # CI and CD pipelines
+├── .github/workflows/      # CI, CD, and scheduled integration
 ├── Dockerfile
 ├── compose.yaml
 ├── composer.json
 └── phpunit.xml
 ```
 
-All requests enter through `public/index.php`; `App\Core\Router` maps the path to a controller, controllers use models, and views render the HTML.
+All requests enter through `public/index.php`. `App\Core\Router` maps the method and path to a controller, controllers use models, and views render the HTML.
+
+### Stylesheets (Planned)
+
+The current `public/assets/css/style.css` is a single file. It will be split:
+
+- `base.css`, `layout.css`, and `components.css` load on every page.
+- `pages/*.css` (for example `pages/books.css`) load only on their own page. Each controller lists the page stylesheets it needs.
+
+See `docs/3-SYSTEM-DESIGN.md`, section 7.2.
+
+### Sidebar (Planned)
+
+The sidebar groups links under labeled sections: Overview, Catalog, Circulation, Members, and Administration. Items the current role cannot access are hidden. See `docs/2-REQUIREMENTS.md`, FR-17.
 
 ## Configuration
 
@@ -140,7 +177,11 @@ Configuration is read from environment variables (see `.env.example`):
 | `DB_PASSWORD` | Database password | `secret` |
 | `DB_ROOT_PASSWORD` | MySQL root password | `rootsecret` |
 | `DB_PORT_FORWARD` | Host port for MySQL | `3307` |
+| `PMA_PORT` | Host port for phpMyAdmin | `8081` |
 | `APP_IMAGE` | Prebuilt image used by CD | local build |
+| `FINE_PER_DAY` | Daily fine rate (Planned) | to be decided |
+| `LOAN_DAYS` | Loan period in days (Planned) | `14` |
+| `MAX_ACTIVE_LOANS` | Loan limit per member (Planned) | `3` |
 
 `.env` is ignored by Git. Commit only `.env.example`.
 
@@ -168,13 +209,9 @@ On Windows PowerShell, set the variables with `$env:DB_HOST="127.0.0.1"` (and so
 
 ## Database Across Environments
 
-The short answer: **the schema and database engine can be identical in every environment, but the data should not be shared.**
-
-- **Same schema everywhere: yes.** `database/schema.sql` is the single source of truth and runs against the same `mysql:8.4` image in development, CI, and production. `database/seed.sql` provides the same starting data.
-- **Same live data everywhere: technically possible, not recommended.** You could point `DB_HOST`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD` of every environment at one MySQL server. That makes local experiments and integration tests able to corrupt production data, exposes the database to more networks, and removes the ability to test destructive changes safely.
-- **Recommended setup:** one schema, one seed, one MySQL version, but a separate database instance per environment. Development uses the `db` service in `compose.yaml`, CI uses an ephemeral MySQL service container, and production uses its own MySQL container or managed database. All three apply the same `schema.sql`.
-
-If the assignment requires a single shared database, set the same `DB_*` values in every environment and do not run the integration tests against it (they delete rows). CI would also need network access to that server.
+- **Same schema everywhere: yes.** `database/schema.sql` runs against the same `mysql:8.4` image in development, CI, and production.
+- **Same live data everywhere: not recommended.** Sharing one database lets local experiments and integration tests corrupt production data.
+- **Recommended setup:** one schema, one seed, one MySQL version, and a separate database instance per environment.
 
 ## CI/CD Pipeline
 
@@ -200,7 +237,11 @@ The pipeline fails if any required step fails. Download the artifact from the Ac
 1. Build the image and push it to GitHub Container Registry (`ghcr.io/<owner>/<repo>`).
 2. If deployment is configured, connect over SSH and run `docker compose pull app && docker compose up -d`.
 
-To enable the deploy job, create the repository variable `DEPLOY_HOST` and the secrets `DEPLOY_USER` and `DEPLOY_SSH_KEY`. Optional variables: `DEPLOY_PATH` (default `/opt/library-ims`) and `DEPLOY_PORT` (default `8080`). The server needs a copy of `compose.yaml` and `.env` with `APP_IMAGE=ghcr.io/<owner>/<repo>:latest`; if the package is private, run `docker login ghcr.io` on the server first.
+To enable the deploy job, create the repository variable `DEPLOY_HOST` and the secrets `DEPLOY_USER` and `DEPLOY_SSH_KEY`. Optional variables: `DEPLOY_PATH` (default `/opt/library-ims`) and `DEPLOY_PORT` (default `8080`). The server needs a copy of `compose.yaml` and `.env` with `APP_IMAGE=ghcr.io/<owner>/<repo>:latest`. If the package is private, run `docker login ghcr.io` on the server first.
+
+### Scheduled Integration
+
+`.github/workflows/scheduled-integration.yml` runs daily at 06:00 UTC and can be started manually. This workflow is under review: it currently uses a self-hosted runner and does not run the test suite. See `docs/3-SYSTEM-DESIGN.md`, section 11.3.
 
 ## Development Workflow
 
@@ -217,9 +258,9 @@ Changes are developed on feature branches and integrated into `development` thro
 
 | Document | Description |
 |---|---|
-| [Project Brief](docs/1-PROJECT-BRIEF.md) | Project overview, objectives, scope, constraints, and success criteria |
-| [Requirement Analysis](docs/2-REQUIREMENTS.md) | Functional requirements, non-functional requirements, priorities, and acceptance criteria |
-| [System Design](docs/3-SYSTEM-DESIGN.md) | Technology stack, architecture, database design, directory structure, and CI/CD design |
+| [Project Brief](docs/1-PROJECT-BRIEF.md) | Overview, objectives, scope, roles, constraints, and success criteria |
+| [Requirement Analysis](docs/2-REQUIREMENTS.md) | Functional and non-functional requirements, priorities, acceptance criteria, and open questions |
+| [System Design](docs/3-SYSTEM-DESIGN.md) | Architecture, routes, database, authentication, directory structure, frontend, Docker, Git, and CI/CD design |
 
 ## Team
 
@@ -228,6 +269,4 @@ Changes are developed on feature branches and integrated into `development` thro
 
 ## Project Status
 
-**Current Stage:** Application implemented; Docker, tests, and CI/CD configured.
-
-Book CRUD, search, pagination, categories, dashboard, validation, Docker Compose, PHPUnit tests, and GitHub Actions workflows are in place.
+**Current Stage:** Book management, categories, dashboard, validation, Docker Compose, tests, and CI/CD are implemented. Authentication and the circulation features (members, shelves, borrowing, returns, fines) are planned and in progress on `feature/login-register`.

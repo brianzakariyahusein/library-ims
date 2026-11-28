@@ -1,16 +1,16 @@
 # System Design
 
-## 1. Technology Stack
+Status values follow the requirements document: **Implemented** or **Planned**.
 
-The project will use the following technologies:
+## 1. Technology Stack
 
 | Technology | Purpose |
 |---|---|
 | PHP 8.4 | Backend application development |
 | Native PHP | Application logic without a framework |
 | HTML5 | Page markup rendered through PHP |
-| CSS3 | User interface styling |
-| JavaScript | Frontend interactions |
+| CSS3 | User interface styling, split per page or section (Planned) |
+| JavaScript | Frontend interactions (confirmation dialogs) |
 | MySQL 8.4 | Relational database |
 | Apache | Web server |
 | Docker | Application containerization |
@@ -26,71 +26,223 @@ The project will use the following technologies:
 
 ## 2. Application Architecture
 
-The application will use a simple modular architecture with separated responsibilities.
+The application uses a simple modular architecture with separated responsibilities.
 
 ### 2.1 Architecture Components
 
-| Component | Responsibility |
-|---|---|
-| Browser | Displays the application and sends HTTP requests |
-| Apache | Handles HTTP requests and executes PHP |
-| Entry Point | Receives incoming requests |
-| Router | Determines which controller handles a request |
-| Controller | Processes requests, validation, and responses |
-| Model | Handles database operations |
-| View | Renders the user interface using PHP and HTML |
-| Database | Stores application data |
+| Component | Responsibility | Status |
+|---|---|---|
+| Browser | Displays the application and sends HTTP requests | Implemented |
+| Apache | Handles HTTP requests and executes PHP | Implemented |
+| Entry Point (`public/index.php`) | Receives incoming requests, boots the router | Implemented |
+| Router | Determines which controller handles a request | Implemented |
+| Auth Guard | Checks login and role before a controller runs | Planned |
+| Controller | Processes requests, validation, and responses | Implemented |
+| Model | Handles database operations | Implemented |
+| View | Renders the user interface using PHP and HTML | Implemented |
+| Database | Stores application data | Implemented |
 
 ### 2.2 Application Request Flow
 
 1. The user accesses the application through a browser.
 2. Apache receives the HTTP request.
 3. The request is processed through the application entry point.
-4. The router determines the appropriate controller.
-5. The controller processes the request.
-6. The model performs database operations when required.
-7. The controller passes data to the appropriate view.
-8. The view generates the HTML response.
-9. The response is returned to the browser.
+4. The router matches the method and path to a handler.
+5. The auth guard checks the session and role (Planned). Unauthenticated requests redirect to `/login`.
+6. The controller processes the request.
+7. The model performs database operations when required.
+8. The controller passes data to the appropriate view.
+9. The view generates the HTML response.
+10. The response is returned to the browser.
+
+Business rules that span several models, such as borrowing (check availability, check member status, insert loan), belong in a service class so that controllers stay thin (Planned, see section 4.2).
 
 ---
 
-## 3. Database Design
+## 3. Routes
 
-The application will use MySQL as its relational database.
+### 3.1 Implemented Routes
 
-### 3.1 Categories Table
+| Method | Path | Controller Action |
+|---|---|---|
+| GET | `/` | `DashboardController::index` |
+| GET | `/books` | `BookController::index` |
+| GET | `/books/create` | `BookController::create` |
+| POST | `/books` | `BookController::store` |
+| GET | `/books/{id}` | `BookController::show` |
+| GET | `/books/{id}/edit` | `BookController::edit` |
+| POST | `/books/{id}` | `BookController::update` |
+| POST | `/books/{id}/delete` | `BookController::destroy` |
+| GET | `/categories` | `CategoryController::index` |
+| POST | `/categories` | `CategoryController::store` |
+| POST | `/categories/{id}` | `CategoryController::update` |
+| POST | `/categories/{id}/delete` | `CategoryController::destroy` |
+
+### 3.2 Planned Routes
+
+| Method | Path | Role | Controller Action |
+|---|---|---|---|
+| GET, POST | `/login` | Guest | `AuthController::login` |
+| POST | `/logout` | Any | `AuthController::logout` |
+| GET | `/shelves` | Admin, Staff | `ShelfController::index` |
+| POST | `/shelves` | Admin, Staff | `ShelfController::store` |
+| POST | `/shelves/{id}` | Admin, Staff | `ShelfController::update` |
+| POST | `/shelves/{id}/delete` | Admin, Staff | `ShelfController::destroy` |
+| GET | `/members` | Admin, Staff | `MemberController::index` |
+| GET | `/members/create` | Admin, Staff | `MemberController::create` |
+| POST | `/members` | Admin, Staff | `MemberController::store` |
+| GET | `/members/{id}` | Admin, Staff | `MemberController::show` |
+| GET | `/members/{id}/edit` | Admin, Staff | `MemberController::edit` |
+| POST | `/members/{id}` | Admin, Staff | `MemberController::update` |
+| GET | `/borrow` | Admin, Staff | `LoanController::create` |
+| POST | `/borrow` | Admin, Staff | `LoanController::store` |
+| GET | `/returns` | Admin, Staff | `ReturnController::index` |
+| POST | `/returns/{id}` | Admin, Staff | `ReturnController::store` |
+| GET | `/fines` | Admin, Staff | `FineController::index` |
+| POST | `/fines/{id}/pay` | Admin, Staff | `FineController::pay` |
+| POST | `/fines/{id}/waive` | Admin | `FineController::waive` |
+| GET | `/staff` | Admin | `StaffController::index` |
+| GET | `/staff/create` | Admin | `StaffController::create` |
+| POST | `/staff` | Admin | `StaffController::store` |
+| GET | `/staff/{id}/edit` | Admin | `StaffController::edit` |
+| POST | `/staff/{id}` | Admin | `StaffController::update` |
+| POST | `/staff/{id}/status` | Admin | `StaffController::toggleStatus` |
+| POST | `/staff/{id}/password` | Admin | `StaffController::resetPassword` |
+
+Member delete is not in the planned routes because of the open question on deleting members (see requirements, section 6).
+
+---
+
+## 4. Database Design
+
+The application uses MySQL as its relational database. `database/schema.sql` is the single source of truth and runs against the same `mysql:8.4` image in development, CI, and production.
+
+### 4.1 Implemented Tables
+
+#### Categories Table
 
 | Column | Data Type | Description |
 |---|---|---|
-| id | INT | Primary key |
-| name | VARCHAR(100) | Category name |
+| id | INT UNSIGNED | Primary key |
+| name | VARCHAR(100) | Category name, unique |
 | created_at | DATETIME | Creation timestamp |
 | updated_at | DATETIME | Last update timestamp |
 
-### 3.2 Books Table
+#### Books Table
 
 | Column | Data Type | Description |
 |---|---|---|
-| id | INT | Primary key |
+| id | INT UNSIGNED | Primary key |
 | isbn | VARCHAR(20) | Unique ISBN |
-| title | VARCHAR(255) | Book title |
-| author | VARCHAR(255) | Author name |
-| category_id | INT | Category foreign key |
+| title | VARCHAR(255) | Book title, indexed |
+| author | VARCHAR(255) | Author name, indexed |
+| category_id | INT UNSIGNED | Category foreign key |
 | publisher | VARCHAR(255) | Publisher name |
 | publication_year | YEAR | Publication year |
-| total_copies | INT | Total book copies |
-| description | TEXT | Book description |
+| total_copies | INT UNSIGNED | Total book copies, default 0 |
+| description | TEXT NULL | Book description |
 | created_at | DATETIME | Creation timestamp |
 | updated_at | DATETIME | Last update timestamp |
 
-### 3.3 Entity Relationship
+### 4.2 Planned Tables and Changes
 
-Categories have a one-to-many relationship with books.
+#### Users Table (Planned)
 
-One category may contain multiple books, while each book belongs to one category.
+| Column | Data Type | Description |
+|---|---|---|
+| id | INT UNSIGNED | Primary key |
+| name | VARCHAR(100) | Full name |
+| username | VARCHAR(50) | Unique login name |
+| password_hash | VARCHAR(255) | Output of `password_hash()` |
+| role | ENUM('admin','staff') | Access role |
+| is_active | TINYINT(1) | Deactivated users cannot log in |
+| created_at | DATETIME | Creation timestamp |
+| updated_at | DATETIME | Last update timestamp |
 
-### 3.4 Database Rules
+#### Shelves Table (Planned)
+
+| Column | Data Type | Description |
+|---|---|---|
+| id | INT UNSIGNED | Primary key |
+| code | VARCHAR(20) | Unique shelf code, for example `A-01` |
+| name | VARCHAR(100) | Name or location description |
+| created_at | DATETIME | Creation timestamp |
+| updated_at | DATETIME | Last update timestamp |
+
+#### Members Table (Planned)
+
+| Column | Data Type | Description |
+|---|---|---|
+| id | INT UNSIGNED | Primary key |
+| member_code | VARCHAR(20) | Unique member code |
+| full_name | VARCHAR(255) | Full name |
+| phone | VARCHAR(30) NULL | Contact number |
+| email | VARCHAR(255) NULL | Contact email |
+| address | TEXT NULL | Address |
+| status | ENUM('active','suspended') | Suspended members cannot borrow |
+| created_at | DATETIME | Creation timestamp |
+| updated_at | DATETIME | Last update timestamp |
+
+#### Loans Table (Planned)
+
+| Column | Data Type | Description |
+|---|---|---|
+| id | INT UNSIGNED | Primary key |
+| book_id | INT UNSIGNED | Book foreign key, ON DELETE RESTRICT |
+| member_id | INT UNSIGNED | Member foreign key, ON DELETE RESTRICT |
+| borrowed_by | INT UNSIGNED | User who recorded the loan |
+| borrowed_at | DATETIME | Loan start |
+| due_date | DATE | Date the book is due |
+| returned_at | DATETIME NULL | NULL while the loan is active |
+| returned_by | INT UNSIGNED NULL | User who recorded the return |
+| created_at | DATETIME | Creation timestamp |
+| updated_at | DATETIME | Last update timestamp |
+
+#### Fines Table (Planned)
+
+| Column | Data Type | Description |
+|---|---|---|
+| id | INT UNSIGNED | Primary key |
+| loan_id | INT UNSIGNED | Loan foreign key, unique (one fine per loan) |
+| days_overdue | INT UNSIGNED | Overdue days at the time of return |
+| amount | DECIMAL(12,2) | Fine amount, calculated at return |
+| status | ENUM('unpaid','paid','waived') | Fine status |
+| paid_at | DATETIME NULL | Payment timestamp |
+| created_at | DATETIME | Creation timestamp |
+| updated_at | DATETIME | Last update timestamp |
+
+#### Change to Books Table (Planned)
+
+Add `shelf_id INT UNSIGNED NULL`, a foreign key to `shelves (id)` with `ON DELETE RESTRICT`.
+
+### 4.3 Entity Relationship
+
+- A category has many books. Each book belongs to one category.
+- A shelf has many books. Each book belongs to zero or one shelf (Planned).
+- A book has many loans. A member has many loans. Each loan belongs to one book and one member (Planned).
+- A loan has at most one fine (Planned).
+- A user records many loans and returns (Planned).
+
+### 4.4 Availability and Loan Rules (Planned)
+
+Books do not track individual copies. Available copies are calculated as:
+
+```
+available = total_copies - COUNT(loans WHERE book_id = ? AND returned_at IS NULL)
+```
+
+Borrowing runs in one transaction: lock the book row with `SELECT ... FOR UPDATE`, count active loans, check the member's status and loan count, then insert the loan. This prevents two staff members from borrowing the last copy at the same time.
+
+Fine calculation at return:
+
+```
+days_overdue = max(0, days between due_date and returned_at date)
+amount = days_overdue * fine_per_day
+```
+
+Both values are stored on the fine row so that changing the configured rate later does not change past fines.
+
+### 4.5 Database Rules
 
 - ISBN must be unique.
 - Book title and author are required.
@@ -98,15 +250,44 @@ One category may contain multiple books, while each book belongs to one category
 - Total copies must be a non-negative integer.
 - Database constraints shall be used to maintain data integrity.
 - Database operations shall use prepared statements.
+- A book with active loans cannot be deleted (Planned).
+- A shelf with books cannot be deleted (Planned).
 
 ---
 
-## 4. Application Directory Structure
+## 5. Authentication and Authorization (Planned)
 
-The project will use a modular PHP directory structure.
+### 5.1 Login
+
+- Username and password are checked with `password_verify()`.
+- After a successful login, call `session_regenerate_id(true)` and store `user_id` and `role` in the session.
+- Failed logins show a generic message ("Invalid username or password") so that usernames cannot be guessed from the message.
+- Logout clears the session data and destroys the session. Logout uses POST with a CSRF token.
+
+### 5.2 Route Protection
+
+Routes are declared with a required role in the router, for example:
+
+- `guest`: `/login`
+- `auth`: any logged-in active user
+- `admin`: only users with role `admin`
+
+The router checks the requirement before calling the controller. Staff requesting an admin route receive HTTP 403.
+
+### 5.3 Staff Account Rules
+
+- Only Admin can create, edit, deactivate, or reset the password of a staff account.
+- Admin cannot deactivate or change the role of their own account.
+- The first admin account is created with a CLI command, not the seed file (see requirements, open questions).
+
+---
+
+## 6. Application Directory Structure
+
+### 6.1 Current Structure (Implemented)
 
 ```text
-library-management-system/
+library-ims/
 ├── app/
 │   ├── Controllers/
 │   │   ├── BookController.php
@@ -115,94 +296,244 @@ library-management-system/
 │   ├── Models/
 │   │   ├── Book.php
 │   │   └── Category.php
-│   ├── views/
-│   │   ├── layouts/
-│   │   │   ├── header.php
-│   │   │   ├── sidebar.php
-│   │   │   └── footer.php
-│   │   ├── dashboard/
-│   │   │   └── index.php
-│   │   ├── books/
-│   │   │   ├── index.php
-│   │   │   ├── create.php
-│   │   │   ├── detail.php
-│   │   │   └── edit.php
-│   │   └── categories/
-│   │       └── index.php
-│   └── Core/
-│       ├── Database.php
-│       ├── Router.php
-│       └── Validator.php
+│   ├── Core/
+│   │   ├── Database.php
+│   │   ├── Router.php
+│   │   ├── Validator.php
+│   │   └── helpers.php
+│   └── views/
+│       ├── layouts/
+│       │   ├── header.php
+│       │   ├── sidebar.php
+│       │   └── footer.php
+│       ├── books/
+│       │   ├── _form.php
+│       │   ├── index.php
+│       │   ├── create.php
+│       │   ├── detail.php
+│       │   └── edit.php
+│       ├── categories/
+│       │   └── index.php
+│       ├── dashboard/
+│       │   └── index.php
+│       └── errors/
+│           └── error.php
 ├── config/
 │   └── config.php
 ├── database/
 │   ├── schema.sql
 │   └── seed.sql
+├── docker/
+│   └── apache-vhost.conf
+├── docs/
+│   ├── 1-PROJECT-BRIEF.md
+│   ├── 2-REQUIREMENTS.md
+│   └── 3-SYSTEM-DESIGN.md
 ├── public/
 │   ├── index.php
 │   ├── .htaccess
 │   └── assets/
 │       ├── css/
 │       │   └── style.css
-│       ├── js/
-│       │   └── app.js
-│       └── images/
+│       └── js/
+│           └── app.js
 ├── tests/
 │   ├── Unit/
 │   │   └── ValidatorTest.php
 │   └── Integration/
 │       └── BookTest.php
-├── docs/
-│   ├── PROJECT_BRIEF.md
-│   ├── REQUIREMENTS.md
-│   └── SYSTEM_DESIGN.md
 ├── .github/
 │   └── workflows/
 │       ├── ci.yml
-│       └── cd.yml
+│       ├── cd.yml
+│       └── scheduled-integration.yml
 ├── Dockerfile
 ├── compose.yaml
 ├── composer.json
 ├── composer.lock
+├── phpunit.xml
+├── .dockerignore
 ├── .env
 ├── .env.example
 ├── .gitignore
 └── README.md
 ```
 
-### 4.1 Application Components
+### 6.2 Planned Additions
 
-| File | Responsibility |
-|---|---|
-| `public/index.php` | Application entry point |
-| `BookController.php` | Handles book CRUD requests |
-| `CategoryController.php` | Handles category management requests |
-| `Book.php` | Handles book database operations |
-| `Category.php` | Handles category database operations |
-| `Database.php` | Manages database connections |
-| `Router.php` | Handles application routing |
-| `Validator.php` | Handles input validation |
-| `views/books/index.php` | Displays the book listing |
-| `views/books/create.php` | Displays the add book form |
-| `views/books/detail.php` | Displays book details |
-| `views/books/edit.php` | Displays the edit book form |
+```text
+app/
+├── Controllers/
+│   ├── AuthController.php
+│   ├── StaffController.php
+│   ├── ShelfController.php
+│   ├── MemberController.php
+│   ├── LoanController.php
+│   ├── ReturnController.php
+│   └── FineController.php
+├── Models/
+│   ├── User.php
+│   ├── Shelf.php
+│   ├── Member.php
+│   ├── Loan.php
+│   └── Fine.php
+├── Services/
+│   ├── LoanService.php
+│   └── FineService.php
+├── Core/
+│   ├── Auth.php
+│   └── Middleware.php
+└── views/
+    ├── auth/
+    │   └── login.php
+    ├── staff/
+    │   ├── index.php
+    │   ├── create.php
+    │   └── edit.php
+    ├── shelves/
+    │   └── index.php
+    ├── members/
+    │   ├── index.php
+    │   ├── create.php
+    │   ├── detail.php
+    │   └── edit.php
+    ├── loans/
+    │   └── create.php
+    ├── returns/
+    │   └── index.php
+    └── fines/
+        └── index.php
+database/
+└── migrations/
+    └── 002_auth_and_circulation.sql
+public/assets/css/
+├── base.css
+├── layout.css
+├── components.css
+└── pages/
+    ├── auth.css
+    ├── dashboard.css
+    ├── books.css
+    ├── categories.css
+    ├── shelves.css
+    ├── members.css
+    ├── loans.css
+    ├── returns.css
+    ├── fines.css
+    └── staff.css
+```
 
-All application pages shall use PHP files containing HTML markup and PHP logic where required. Separate HTML files shall not be used for application views.
+Schema changes after the first release go into `database/migrations/` as numbered SQL files. `schema.sql` always describes the full current schema, so a fresh database can be created from it alone.
+
+### 6.3 Application Components
+
+| File | Responsibility | Status |
+|---|---|---|
+| `public/index.php` | Application entry point | Implemented |
+| `Router.php` | Routing by method and path | Implemented |
+| `BookController.php` | Handles book CRUD requests | Implemented |
+| `CategoryController.php` | Handles category management requests | Implemented |
+| `DashboardController.php` | Dashboard summary | Implemented |
+| `Book.php` | Handles book database operations | Implemented |
+| `Category.php` | Handles category database operations | Implemented |
+| `Database.php` | Manages database connections | Implemented |
+| `Validator.php` | Handles input validation | Implemented |
+| `AuthController.php` | Login and logout | Planned |
+| `StaffController.php` | Staff account management | Planned |
+| `ShelfController.php` | Shelf management | Planned |
+| `MemberController.php` | Member management | Planned |
+| `LoanController.php` | Borrowing | Planned |
+| `ReturnController.php` | Returns | Planned |
+| `FineController.php` | Fine list, payment, waiver | Planned |
+| `LoanService.php` | Borrowing rules and transaction | Planned |
+| `FineService.php` | Fine calculation | Planned |
+| `Auth.php` | Session login state and current user | Planned |
+| `Middleware.php` | Role checks used by the router | Planned |
+
+All application pages use PHP files containing HTML markup and PHP logic. Separate HTML files shall not be used for application views.
 
 ---
 
-## 5. Docker Design
+## 7. Frontend Design
 
-Docker will be used to provide a consistent development and execution environment.
+### 7.1 Sidebar Navigation (Planned)
 
-### 5.1 Containers
+The sidebar groups links under labeled sections. Items are hidden when the current role cannot access them.
+
+```
+OVERVIEW
+- Dashboard
+
+CATALOG
+- Books
+- Categories
+- Shelves
+
+CIRCULATION
+- Borrow
+- Returns
+- Fines
+
+MEMBERS
+- Members
+
+ADMINISTRATION
+- Staff
+```
+
+The `ADMINISTRATION` section is visible only to Admin. The current implementation has a flat list of three links in `layouts/sidebar.php` and needs to be rewritten to use this structure.
+
+### 7.2 Stylesheet Split (Planned)
+
+The current `public/assets/css/style.css` contains all styles in one file. It will be split by page or section so that each page loads only what it needs.
+
+| File | Contents (from current style.css) |
+|---|---|
+| `base.css` | Root variables, body, links, typography |
+| `layout.css` | Layout, sidebar, sidebar groups and links, content area, topbar |
+| `components.css` | Panels, tables, buttons, alerts, forms, fields, errors, search, toolbar, pagination, details list, muted text, responsive rules |
+| `pages/auth.css` | Login page |
+| `pages/dashboard.css` | Stat cards |
+| `pages/books.css` | Book listing and book form specifics |
+| `pages/categories.css` | Category list and inline form |
+| `pages/shelves.css` | Shelf list |
+| `pages/members.css` | Member list and detail |
+| `pages/loans.css` | Borrow form |
+| `pages/returns.css` | Active loans list |
+| `pages/fines.css` | Fine list and status badges |
+| `pages/staff.css` | Staff list and form |
+
+The layout loads `base.css`, `layout.css`, and `components.css` on every page. `header.php` accepts an optional list of page stylesheets, so each controller can request only its own file:
+
+```php
+render('books/index', [
+    'title' => 'Books',
+    'styles' => ['pages/books.css'],
+    // ...
+]);
+```
+
+The header turns this list into `<link>` tags after the shared files. Shared styles are never duplicated in page files.
+
+### 7.3 Role-Based UI
+
+The sidebar and action buttons depend on the role. Hidden links are not a security control. Every controller action still checks the role on the server (Planned, see section 5.2).
+
+---
+
+## 8. Docker Design
+
+Docker is used to provide a consistent development and execution environment.
+
+### 8.1 Containers
 
 | Container | Technology | Responsibility |
 |---|---|---|
 | app | PHP 8.4 + Apache | Runs the web application |
 | db | MySQL 8.4 | Stores application data |
+| phpmyadmin | phpMyAdmin (optional, `tools` profile) | Database browsing during development |
 
-### 5.2 Docker Responsibilities
+### 8.2 Docker Responsibilities
 
 - Provide the PHP runtime.
 - Provide the Apache web server.
@@ -212,22 +543,30 @@ Docker will be used to provide a consistent development and execution environmen
 - Provide persistent database storage.
 - Standardize the development environment.
 
-### 5.3 Docker Compose
+### 8.3 Docker Compose
 
-Docker Compose will manage the application and database containers.
+Docker Compose manages the application and database containers.
 
-The application shall be accessible through a local browser.
+The application is accessible through a local browser at `http://localhost:8080`. MySQL is exposed on host port `3307`. Both can be changed in `.env`.
 
-Developers shall be able to start the environment using:
+Start the environment:
 
 ```bash
-docker compose up -d
+cp .env.example .env
+docker compose up -d --build
 ```
 
-Stop the environment:
+Stop the environment (data is kept):
 
 ```bash
 docker compose down
+```
+
+Reset the database (deletes all data):
+
+```bash
+docker compose down -v
+docker compose up -d
 ```
 
 View container logs:
@@ -236,302 +575,157 @@ View container logs:
 docker compose logs -f
 ```
 
-The MySQL database shall use persistent storage through Docker volumes.
+Start phpMyAdmin (optional):
+
+```bash
+docker compose --profile tools up -d phpmyadmin
+```
+
+The MySQL database uses persistent storage through Docker volumes. `schema.sql` and `seed.sql` run automatically the first time the volume is created.
+
+### 8.4 Environment Variables
+
+| Variable | Purpose | Default |
+|---|---|---|
+| `APP_ENV` | `local` or `production` | `local` |
+| `APP_PORT` | Host port for the web app | `8080` |
+| `DB_NAME` | Database name | `library` |
+| `DB_USER` | Database user | `library` |
+| `DB_PASSWORD` | Database password | `secret` |
+| `DB_ROOT_PASSWORD` | MySQL root password | `rootsecret` |
+| `DB_PORT_FORWARD` | Host port for MySQL | `3307` |
+| `PMA_PORT` | Host port for phpMyAdmin | `8081` |
+| `APP_IMAGE` | Prebuilt image used by CD | local build |
+| `FINE_PER_DAY` | Daily fine rate (Planned) | to be decided |
+| `LOAN_DAYS` | Loan period in days (Planned) | `14` |
+| `MAX_ACTIVE_LOANS` | Maximum active loans per member (Planned) | `3` |
+
+`.env` is ignored by Git. Commit only `.env.example`.
 
 ---
 
-## 6. Git and GitHub Workflow
+## 9. Database Across Environments
 
-The project will use Git and GitHub for version control and collaboration.
+- **Same schema everywhere: yes.** `database/schema.sql` runs against the same `mysql:8.4` image in development, CI, and production.
+- **Same live data everywhere: not recommended.** Sharing one database lets local experiments and integration tests corrupt production data.
+- **Recommended setup:** one schema, one seed, one MySQL version, and a separate database instance per environment. Development uses the `db` service in `compose.yaml`, CI uses an ephemeral MySQL service container, and production uses its own MySQL container or managed database.
 
-### 6.1 Branch Strategy
+---
+
+## 10. Git and GitHub Workflow
+
+The project uses Git and GitHub for version control and collaboration.
+
+### 10.1 Branch Strategy
 
 | Branch | Purpose |
 |---|---|
-| main | Stable release branch |
-| develop | Integration branch |
-| feature/* | Feature development |
-| fix/* | Bug fixes |
+| `main` | Stable release branch |
+| `development` | Integration branch |
+| `feature/*` | Feature development |
+| `fix/*` | Bug fixes |
 
-### 6.2 Branch Examples
+The branch name for integration is `development`. Earlier documents used `develop`; the current repository uses `development`.
+
+### 10.2 Branch Examples
 
 ```text
+feature/login-register
 feature/book-crud
-feature/book-search
-feature/category-management
-feature/dashboard
+feature/circulation
+feature/member-management
+feature/shelf-management
 fix/isbn-validation
 ```
 
-### 6.3 Development Workflow
+The `feature/login-register` branch exists in the repository. Its current content is the same as `main`. Login code is not yet written.
+
+### 10.3 Development Workflow
 
 1. Clone the repository.
-2. Checkout the develop branch.
+2. Checkout the `development` branch.
 3. Create a feature branch.
 4. Develop the feature.
 5. Commit the changes.
 6. Push the feature branch.
-7. Create a Pull Request to develop.
+7. Create a Pull Request to `development`.
 8. GitHub Actions executes CI checks.
 9. Merge the Pull Request after required checks pass.
-10. Create a release Pull Request from develop to main.
+10. Create a release Pull Request from `development` to `main`.
 11. Execute CI checks before merging the release.
 
-Direct commits to main shall be avoided.
+Direct commits to `main` and `development` shall be avoided.
 
 ---
 
-## 7. GitHub Actions and Runner Design
+## 11. GitHub Actions and Runner Design
 
-GitHub Actions will automate the project's CI/CD processes.
+GitHub Actions automates the project's CI/CD processes.
 
-### 7.1 Runner
+### 11.1 CI Workflow (`ci.yml`) (Implemented)
 
-The project will use GitHub-hosted runners.
+Triggers on push and pull request to `main` and `development`. Runs on `ubuntu-latest`.
 
-The initial runner configuration will be:
+1. Checkout the repository.
+2. Set up PHP 8.4 with `pdo_mysql` and `mbstring`.
+3. Install Composer dependencies.
+4. Validate PHP syntax.
+5. Apply `database/schema.sql` to a MySQL 8.4 service container.
+6. Run PHPUnit.
+7. Run `composer audit` for dependency vulnerabilities.
+8. Build the Docker image.
+9. Package `library-management-system.zip` and upload it as a workflow artifact.
 
-```yaml
-runs-on: ubuntu-latest
+### 11.2 CD Workflow (`cd.yml`) (Implemented)
+
+Runs after the CI workflow succeeds on `main`. Runs on `ubuntu-latest`.
+
+1. Build the image and push it to GitHub Container Registry (`ghcr.io/<owner>/<repo>`), tagged `latest` and with the commit SHA.
+2. If the repository variable `DEPLOY_HOST` is set, connect over SSH and run `docker compose pull app && docker compose up -d`. The job uses the `production` environment.
+
+To enable the deploy job, create the repository variable `DEPLOY_HOST` and the secrets `DEPLOY_USER` and `DEPLOY_SSH_KEY`. Optional variables: `DEPLOY_PATH` (default `/opt/library-ims`) and `DEPLOY_PORT` (default `8080`).
+
+### 11.3 Scheduled Integration Workflow (`scheduled-integration.yml`) (Implemented, Needs Review)
+
+Runs every day at 06:00 UTC and can be started manually. The current file:
+
+1. Checks out the repository with full history.
+2. Fetches all branches and checks out `development`.
+3. Merges `origin/feature/login-register` into `development`.
+4. Runs a placeholder test step (`echo "Run project tests here"`).
+5. Builds the Docker image.
+6. Pushes `development` back to `origin`.
+
+This workflow has four issues that must be resolved before it is used:
+
+- It runs on a self-hosted runner (`runs-on: [self-hosted, linux, x64]`). This conflicts with NFR-11 and AC-16, which require GitHub-hosted runners.
+- It pushes merged code directly to `development` with `contents: write`, which bypasses the Pull Request and CI workflow in section 10.3.
+- The test step does not run any tests. A green run does not mean the code is tested.
+- Merging a feature branch automatically can break `development` without review. A failed merge stops the job, but the failure may be missed.
+
+Recommended change: run on `ubuntu-latest`, run `vendor/bin/phpunit` in the test step, and replace the automatic merge and push with a report or a Pull Request.
+
+### 11.4 Runner Design
+
+The project uses GitHub-hosted runners (`ubuntu-latest`) for CI and CD. No self-hosted runner is needed for the current implementation.
+
+---
+
+## 12. Testing Design
+
+| Test Type | Location | Requires Database | Status |
+|---|---|---|---|
+| Unit: validation rules | `tests/Unit/ValidatorTest.php` | No | Implemented |
+| Integration: book CRUD, search, pagination, category rules | `tests/Integration/BookTest.php` | Yes | Implemented |
+| Integration: authentication and roles | `tests/Integration/AuthTest.php` | Yes | Planned |
+| Integration: members, shelves, staff | `tests/Integration/` | Yes | Planned |
+| Integration: borrowing, returns, fines | `tests/Integration/LoanTest.php`, `FineTest.php` | Yes | Planned |
+
+Integration tests use a separate database (`library_test`) because they truncate tables. The test database is created in CI automatically. Locally, run:
+
+```bash
+docker compose exec db mysql -uroot -prootsecret -e "CREATE DATABASE IF NOT EXISTS library_test"
+DB_HOST=127.0.0.1 DB_PORT=3307 DB_NAME=library_test DB_USER=root DB_PASSWORD=rootsecret vendor/bin/phpunit
 ```
 
-GitHub will provision a virtual machine to execute the workflow jobs.
-
-The project will not require a self-hosted runner for the initial implementation.
-
-### 7.2 Runner Responsibilities
-
-The runner shall execute the following tasks:
-
-- Checkout repository.
-- Setup PHP environment.
-- Install project dependencies.
-- Perform code validation.
-- Execute automated tests.
-- Perform security scanning.
-- Build the application.
-- Generate build artifacts.
-
-### 7.3 Runner Workflow
-
-1. GitHub receives a workflow trigger.
-2. GitHub Actions reads the workflow configuration.
-3. GitHub provisions an available runner.
-4. The runner checks out the repository.
-5. The runner executes the configured jobs.
-6. The runner reports job results.
-7. The workflow completes successfully or fails.
-
----
-
-## 8. CI Pipeline Design
-
-Continuous Integration shall automatically validate application changes.
-
-### 8.1 Triggers
-
-The CI pipeline shall run when:
-
-- A Pull Request is created targeting develop.
-- A Pull Request is created targeting main.
-- Code is pushed to designated branches.
-
-### 8.2 CI Stages
-
-| Stage | Description |
-|---|---|
-| Checkout | Retrieve repository source code |
-| Setup | Prepare the PHP runtime |
-| Install | Install project dependencies |
-| Validation | Check source code validity |
-| Testing | Execute automated tests |
-| Security Scanning | Inspect dependencies and source code |
-| Build | Build the application or Docker image |
-| Artifact Generation | Generate deployable application package |
-
-### 8.3 CI Workflow
-
-1. Trigger the workflow.
-2. Provision a GitHub-hosted runner.
-3. Checkout repository.
-4. Setup PHP.
-5. Install dependencies.
-6. Validate PHP source code.
-7. Execute automated tests.
-8. Perform security scanning.
-9. Build Docker image.
-10. Generate application artifact.
-11. Upload the artifact.
-12. Report workflow results.
-
-The pipeline shall fail when a required stage fails.
-
----
-
-## 9. Automated Testing
-
-PHPUnit shall be used to implement automated testing.
-
-### 9.1 Testing Scope
-
-- Book creation.
-- Book retrieval.
-- Book updates.
-- Book deletion.
-- ISBN uniqueness.
-- Input validation.
-- Book search.
-- Database operations.
-
-### 9.2 Testing Types
-
-| Test Type | Purpose |
-|---|---|
-| Unit Testing | Tests individual application components |
-| Integration Testing | Tests interactions between application components and database |
-
-Automated tests shall be executed through the CI pipeline.
-
----
-
-## 10. Security Scanning
-
-The pipeline shall include security checks to identify potential vulnerabilities.
-
-Security checks may include:
-
-- Dependency vulnerability scanning.
-- Source code security analysis.
-- Secret detection.
-- PHP code validation.
-
-Sensitive credentials shall not be committed to the repository.
-
-Security scanning shall be integrated into the CI workflow.
-
----
-
-## 11. Artifact Generation
-
-The CI pipeline shall generate a distributable application artifact.
-
-### 11.1 Initial Artifact
-
-```text
-library-management-system.zip
-```
-
-The artifact shall contain the required application files for deployment.
-
-The artifact shall exclude:
-
-- Environment secrets.
-- Git history.
-- Local configuration containing credentials.
-- Unnecessary development files.
-- Temporary files.
-- Test-only files when not required for deployment.
-
-The generated artifact shall be uploaded to GitHub Actions and made available for download.
-
-Docker images may also be generated as additional build artifacts.
-
----
-
-## 12. Continuous Deployment
-
-CD shall automate the release and deployment process.
-
-### 12.1 Deployment Trigger
-
-Deployment shall be triggered after code is merged into main and the required CI stages pass.
-
-### 12.2 Deployment Workflow
-
-1. Code is merged into main.
-2. CI pipeline executes.
-3. CI must pass.
-4. Release artifact is generated.
-5. Artifact is deployed to the designated environment.
-6. Smoke tests verify deployment.
-7. Deployment status is reported.
-
-### 12.3 Deployment Environment
-
-The deployment target will be determined during implementation.
-
-Possible deployment environments include:
-
-- VPS using Docker.
-- Cloud hosting supporting Docker.
-- Container-based deployment platforms.
-
----
-
-## 13. Environment Configuration
-
-Application configuration shall be separated from source code.
-
-Environment variables shall be used to configure:
-
-- Application environment.
-- Database hostname.
-- Database port.
-- Database name.
-- Database username.
-- Database password.
-
-The `.env` file shall not be committed to Git.
-
-The repository shall provide an `.env.example` file containing the required configuration keys without actual secrets.
-
-Production credentials shall be stored using appropriate secrets management mechanisms.
-
----
-
-## 14. Development Environment
-
-The application shall be developed using a standardized Docker environment.
-
-### 14.1 Development Requirements
-
-- Git
-- Docker
-- Docker Compose
-- Code editor
-- GitHub account
-- Web browser
-
-Developers shall be able to run the application locally without manually installing PHP or MySQL on their host machine.
-
----
-
-## 15. Project Constraints
-
-- The application shall use native PHP without a framework.
-- The application shall use MySQL as its database.
-- Docker shall be used for local development.
-- GitHub Actions shall be used for CI/CD automation.
-- GitHub-hosted runners shall be used for workflow execution.
-- The application scope shall remain manageable.
-- Book CRUD shall be the primary application feature.
-- Book borrowing and returning shall remain outside the current scope.
-- CI/CD implementation shall be a major focus of the project.
-
----
-
-## 16. Success Criteria
-
-The system design shall be considered successfully implemented when:
-
-- The application structure is established.
-- The application can run using Docker Compose.
-- PHP can communicate with MySQL.
-- Book data can be stored and retrieved.
-- The Git workflow is established.
-- GitHub Actions workflows can be executed.
-- CI jobs execute using GitHub-hosted runners.
-- Automated tests can run through the pipeline.
-- Docker image builds can be validated.
-- Build artifacts can be generated.
-- Deployment can be automated.
+Integration tests currently skip automatically when MySQL cannot be reached. In CI this skip should be treated as a failure (Planned).

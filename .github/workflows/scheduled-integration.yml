@@ -32,9 +32,6 @@ jobs:
       - name: Merge login-register
         run: git merge origin/feature/login-register
 
-      - name: Merge student-crud
-        run: git merge origin/feature/student-crud
-
       - name: Run tests
         run: echo "Run project tests here"
 
