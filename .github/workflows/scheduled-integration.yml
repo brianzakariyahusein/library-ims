@@ -1,0 +1,45 @@
+name: Scheduled Integration
+
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  integration:
+    runs-on: [self-hosted, linux, x64]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Configure Git
+        run: |
+          git config user.name "GitHub Actions"
+          git config user.email "github-actions@github.com"
+
+      - name: Fetch branches
+        run: git fetch origin
+
+      - name: Checkout development
+        run: git checkout development
+
+      - name: Merge login-register
+        run: git merge origin/feature/login-register
+
+      - name: Merge student-crud
+        run: git merge origin/feature/student-crud
+
+      - name: Run tests
+        run: echo "Run project tests here"
+
+      - name: Build Docker image
+        run: docker build -t library-ims:integration .
+
+      - name: Push integration changes
+        run: git push origin development
