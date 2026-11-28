@@ -84,7 +84,7 @@ The database container creates the schema and demo data automatically the first 
 ### Create the first admin
 
 ```bash
-docker compose exec -it app php bin/create-admin.php admin "Full Name"
+docker compose exec -it app php bin/create-admin.php
 ```
 
 Type the password when prompted. The password is read from standard input, so it is not stored in shell history. Log in at <http://localhost:8080/login>, then create Staff accounts from the Staff page.
