@@ -96,4 +96,126 @@ final class Validator
 
         return $errors;
     }
+
+    /**
+     * @param array<string, mixed> $data
+     * @return array<string, string>
+     */
+    public static function validateStaff(array $data, bool $creating): array
+    {
+        $errors = [];
+
+        $name = trim((string) ($data['name'] ?? ''));
+        if ($name === '') {
+            $errors['name'] = 'Name is required.';
+        } elseif (mb_strlen($name) > 100) {
+            $errors['name'] = 'Name must be at most 100 characters.';
+        }
+
+        $username = trim((string) ($data['username'] ?? ''));
+        if ($username === '') {
+            $errors['username'] = 'Username is required.';
+        } elseif (preg_match('/^[A-Za-z0-9_.-]{3,50}$/', $username) !== 1) {
+            $errors['username'] = 'Username must be 3 to 50 characters: letters, digits, dot, dash, or underscore.';
+        }
+
+        $role = (string) ($data['role'] ?? '');
+        if (!in_array($role, ['admin', 'staff'], true)) {
+            $errors['role'] = 'Role must be admin or staff.';
+        }
+
+        if ($creating) {
+            $errors = $errors + self::validatePassword((string) ($data['password'] ?? ''));
+        }
+
+        return $errors;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function validatePassword(string $password): array
+    {
+        if (strlen($password) < 8) {
+            return ['password' => 'Password must be at least 8 characters.'];
+        }
+
+        if (strlen($password) > 255) {
+            return ['password' => 'Password must be at most 255 characters.'];
+        }
+
+        return [];
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     * @return array<string, string>
+     */
+    public static function validateMember(array $data, bool $creating): array
+    {
+        $errors = [];
+
+        $code = trim((string) ($data['member_code'] ?? ''));
+        if ($code === '') {
+            $errors['member_code'] = 'Member code is required.';
+        } elseif (preg_match('/^[A-Za-z0-9-]{3,20}$/', $code) !== 1) {
+            $errors['member_code'] = 'Member code must be 3 to 20 characters: letters, digits, or dash.';
+        }
+
+        $name = trim((string) ($data['full_name'] ?? ''));
+        if ($name === '') {
+            $errors['full_name'] = 'Full name is required.';
+        } elseif (mb_strlen($name) > 255) {
+            $errors['full_name'] = 'Full name must be at most 255 characters.';
+        }
+
+        $phone = trim((string) ($data['phone'] ?? ''));
+        if ($phone !== '' && (preg_match('/^[0-9+\-\s()]{6,30}$/', $phone) !== 1)) {
+            $errors['phone'] = 'Phone may only contain digits, spaces, +, -, and parentheses.';
+        }
+
+        $email = trim((string) ($data['email'] ?? ''));
+        if ($email !== '' && (filter_var($email, FILTER_VALIDATE_EMAIL) === false || mb_strlen($email) > 255)) {
+            $errors['email'] = 'Email must be a valid address.';
+        }
+
+        $address = (string) ($data['address'] ?? '');
+        if (mb_strlen($address) > 2000) {
+            $errors['address'] = 'Address must be at most 2000 characters.';
+        }
+
+        if (!$creating) {
+            $status = (string) ($data['status'] ?? '');
+            if (!in_array($status, ['active', 'suspended'], true)) {
+                $errors['status'] = 'Status must be active or suspended.';
+            }
+        }
+
+        return $errors;
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     * @return array<string, string>
+     */
+    public static function validateShelf(array $data): array
+    {
+        $errors = [];
+
+        $code = trim((string) ($data['code'] ?? ''));
+        if ($code === '') {
+            $errors['code'] = 'Shelf code is required.';
+        } elseif (preg_match('/^[A-Za-z0-9-]{1,20}$/', $code) !== 1) {
+            $errors['code'] = 'Shelf code must be up to 20 characters: letters, digits, or dash.';
+        }
+
+        $name = trim((string) ($data['name'] ?? ''));
+        if ($name === '') {
+            $errors['name'] = 'Shelf name is required.';
+        } elseif (mb_strlen($name) > 100) {
+            $errors['name'] = 'Shelf name must be at most 100 characters.';
+        }
+
+        return $errors;
+    }
 }

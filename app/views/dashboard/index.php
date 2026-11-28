@@ -13,6 +13,19 @@
         <span class="stat-label">Copies</span>
         <strong class="stat-value"><?= (int) $copyCount ?></strong>
     </article>
+    <article class="stat">
+        <span class="stat-label">Active loans</span>
+        <strong class="stat-value"><?= (int) $activeLoans ?></strong>
+    </article>
+    <article class="stat stat-warning">
+        <span class="stat-label">Overdue loans</span>
+        <strong class="stat-value"><?= (int) $overdueLoans ?></strong>
+    </article>
+    <article class="stat">
+        <span class="stat-label">Unpaid fines</span>
+        <strong class="stat-value"><?= (int) $unpaidFineCount ?></strong>
+        <span class="muted"><?= e(format_rupiah($unpaidFineAmount)) ?></span>
+    </article>
 </section>
 
 <section class="panel">

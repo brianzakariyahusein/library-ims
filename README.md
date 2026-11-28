@@ -21,7 +21,7 @@ This is a collaborative development practice project covering application develo
 | Role | Access |
 |---|---|
 | Admin | Everything, including staff management |
-| Staff | Everything except creating, editing, or deleting staff accounts |
+| Staff | Everything except creating, editing, or deactivating staff accounts |
 
 Members (people who borrow books) are records managed by Admin and Staff. They do not have accounts.
 
@@ -45,32 +45,19 @@ Members (people who borrow books) are records managed by Admin and Staff. They d
 | Composer | Dependency management |
 | PHPUnit | Automated testing |
 
-## Project Scope
-
-### Implemented
-
-- Dashboard with book, category, and copy totals plus recently added books
-- Book listing with pagination and search (title, author, ISBN)
-- Add, view, update, and delete books
-- Book category management
-- Input validation and ISBN uniqueness
-- Database integration with prepared statements
-- CSRF protection on all state-changing requests
-- Docker environment
-- Automated unit and integration tests
-- CI/CD pipeline
-
-### Planned
+## Features
 
 - Login and logout, with role-based access (Admin, Staff)
-- Staff management (Admin only)
-- Member management
-- Shelf management
-- Borrowing, returns, and fines
-- Sidebar navigation grouped by section
-- Book sorting
-- Book cover images
-- CSV export
+- Dashboard with book, copy, active loan, overdue loan, and unpaid fine totals
+- Books: add, view, edit, delete, search (title, author, ISBN), sort, pagination, cover image, and CSV export
+- Categories: add, rename, delete when empty
+- Shelves: record where each book is stored
+- Members: register, search, edit, and suspend
+- Borrowing with a 14-day loan period and a limit of 3 active loans per member
+- Returns, with an automatic fine for late returns and automatic suspension until the fine is paid
+- Fines: mark as paid (Staff) or waive (Admin only)
+- Staff management: add, edit, activate or deactivate, and reset passwords (Admin only)
+- Input validation, CSRF protection, and escaped output on every form
 
 ### Out of Scope
 
@@ -92,19 +79,32 @@ docker compose up -d --build
 
 Open <http://localhost:8080>.
 
-The database container creates the schema and demo data automatically the first time its volume is created. To reset the database:
+The database container creates the schema and demo data automatically the first time its volume is created. Demo members and books are included; no user accounts are.
+
+### Create the first admin
 
 ```bash
-docker compose down -v
-docker compose up -d
+docker compose exec -it app php bin/create-admin.php admin "Full Name"
 ```
+
+Type the password when prompted. The password is read from standard input, so it is not stored in shell history. Log in at <http://localhost:8080/login>, then create Staff accounts from the Staff page.
+
+### Upgrade an existing database
+
+If you created the database with the first release (categories and books only), apply the migration once:
+
+```bash
+docker compose exec -T db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" library' < database/migrations/002_auth_and_circulation.sql
+```
+
+Fresh databases do not need this step, because `database/schema.sql` already contains the full schema.
 
 Useful commands:
 
 ```bash
 docker compose logs -f          # follow logs
 docker compose down             # stop containers (data is kept)
-docker compose exec db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" library'
+docker compose down -v          # stop and delete the database volume (all data is lost)
 ```
 
 The application runs at `http://localhost:8080` and MySQL is exposed on host port `3307` by default. Both can be changed in `.env`.
@@ -130,17 +130,18 @@ docker compose --profile tools stop phpmyadmin
 ```text
 library-ims/
 ├── app/
-│   ├── Controllers/        # Book, Category, Dashboard (Planned: Auth, Staff, Shelf, Member, Loan, Return, Fine)
-│   ├── Core/               # Database, Router, Validator, helpers (Planned: Auth, Middleware)
-│   ├── Models/             # Book, Category (Planned: User, Shelf, Member, Loan, Fine)
-│   ├── Services/           # Planned: LoanService, FineService
+│   ├── Controllers/        # Auth, Book, Category, Dashboard, Fine, Loan, Member, Return, Shelf, Staff
+│   ├── Core/               # Auth, Database, Middleware, Router, Validator, helpers
+│   ├── Models/             # Book, Category, Fine, Loan, Member, Shelf, User
+│   ├── Services/           # LoanService, FineService, CoverStorage
 │   └── views/              # PHP templates and layouts
+├── bin/create-admin.php    # Creates the first admin account from the command line
 ├── config/config.php       # Configuration from environment variables
-├── database/               # schema.sql and seed.sql (Planned: migrations/)
+├── database/               # schema.sql, seed.sql, migrations/
 ├── docker/                 # Apache virtual host
 ├── docs/                   # Project brief, requirements, system design
 ├── public/                 # Document root (index.php, assets)
-│   └── assets/css/         # base, layout, components, and pages/ (Planned split)
+│   └── assets/css/         # base, layout, components, and pages/
 ├── tests/                  # PHPUnit unit and integration tests
 ├── .github/workflows/      # CI, CD, and scheduled integration
 ├── Dockerfile
@@ -149,20 +150,20 @@ library-ims/
 └── phpunit.xml
 ```
 
-All requests enter through `public/index.php`. `App\Core\Router` maps the method and path to a controller, controllers use models, and views render the HTML.
+All requests enter through `public/index.php`. `App\Core\Router` maps the method and path to a controller and checks the route's access level (`guest`, `auth`, or `admin`) through `App\Core\Middleware`. Controllers use models and services, and views render the HTML.
 
-### Stylesheets (Planned)
+### Stylesheets
 
-The current `public/assets/css/style.css` is a single file. It will be split:
+The styles are split by page:
 
 - `base.css`, `layout.css`, and `components.css` load on every page.
 - `pages/*.css` (for example `pages/books.css`) load only on their own page. Each controller lists the page stylesheets it needs.
 
 See `docs/3-SYSTEM-DESIGN.md`, section 7.2.
 
-### Sidebar (Planned)
+### Sidebar
 
-The sidebar groups links under labeled sections: Overview, Catalog, Circulation, Members, and Administration. Items the current role cannot access are hidden. See `docs/2-REQUIREMENTS.md`, FR-17.
+The sidebar groups links under labeled sections: Overview, Catalog, Circulation, Members, and Administration. The Administration section is visible only to Admin. See `docs/2-REQUIREMENTS.md`, FR-17.
 
 ## Configuration
 
@@ -179,11 +180,13 @@ Configuration is read from environment variables (see `.env.example`):
 | `DB_PORT_FORWARD` | Host port for MySQL | `3307` |
 | `PMA_PORT` | Host port for phpMyAdmin | `8081` |
 | `APP_IMAGE` | Prebuilt image used by CD | local build |
-| `FINE_PER_DAY` | Daily fine rate (Planned) | to be decided |
-| `LOAN_DAYS` | Loan period in days (Planned) | `14` |
-| `MAX_ACTIVE_LOANS` | Loan limit per member (Planned) | `3` |
+| `FINE_PER_DAY` | Fine per overdue day, in rupiah | `1000` |
+| `LOAN_DAYS` | Loan period in days | `14` |
+| `MAX_ACTIVE_LOANS` | Loan limit per member | `3` |
 
 `.env` is ignored by Git. Commit only `.env.example`.
+
+Book cover images are stored in `public/assets/images/covers`. The container makes this folder writable for Apache. The folder is not committed to Git.
 
 ## Testing
 
@@ -194,10 +197,10 @@ composer install
 vendor/bin/phpunit
 ```
 
-- `tests/Unit` tests validation and runs without a database.
-- `tests/Integration` tests book CRUD, search, pagination, and category rules against MySQL. These tests skip automatically when MySQL is unreachable.
+- `tests/Unit` tests validation and file handling and runs without a database.
+- `tests/Integration` tests books, members, shelves, staff, authentication, borrowing, returns, and fines against MySQL. These tests skip automatically when MySQL is unreachable.
 
-To run integration tests against the Docker database, create a separate test database first (the tests truncate only this database):
+To run integration tests against the Docker database, create a separate test database first. The tests drop and recreate their tables inside this database only:
 
 ```bash
 docker compose exec db mysql -uroot -prootsecret -e "CREATE DATABASE IF NOT EXISTS library_test"
@@ -241,7 +244,7 @@ To enable the deploy job, create the repository variable `DEPLOY_HOST` and the s
 
 ### Scheduled Integration
 
-`.github/workflows/scheduled-integration.yml` runs daily at 06:00 UTC and can be started manually. This workflow is under review: it currently uses a self-hosted runner and does not run the test suite. See `docs/3-SYSTEM-DESIGN.md`, section 11.3.
+`.github/workflows/scheduled-integration.yml` runs daily at 06:00 UTC and can be started manually. It runs on a GitHub-hosted runner, merges `feature/login-register` into a temporary branch, runs the full test suite and the Docker build, and never pushes. See `docs/3-SYSTEM-DESIGN.md`, section 11.3.
 
 ## Development Workflow
 
@@ -259,7 +262,7 @@ Changes are developed on feature branches and integrated into `development` thro
 | Document | Description |
 |---|---|
 | [Project Brief](docs/1-PROJECT-BRIEF.md) | Overview, objectives, scope, roles, constraints, and success criteria |
-| [Requirement Analysis](docs/2-REQUIREMENTS.md) | Functional and non-functional requirements, priorities, acceptance criteria, and open questions |
+| [Requirement Analysis](docs/2-REQUIREMENTS.md) | Functional and non-functional requirements, priorities, acceptance criteria, and decisions |
 | [System Design](docs/3-SYSTEM-DESIGN.md) | Architecture, routes, database, authentication, directory structure, frontend, Docker, Git, and CI/CD design |
 
 ## Team
@@ -269,4 +272,4 @@ Changes are developed on feature branches and integrated into `development` thro
 
 ## Project Status
 
-**Current Stage:** Book management, categories, dashboard, validation, Docker Compose, tests, and CI/CD are implemented. Authentication and the circulation features (members, shelves, borrowing, returns, fines) are planned and in progress on `feature/login-register`.
+**Current stage:** Authentication and roles, staff management, members, shelves, borrowing, returns, fines, sorting, cover images, CSV export, the sidebar, and the stylesheet split are implemented and covered by automated tests. Remaining work is limited to the known limitations listed in `docs/2-REQUIREMENTS.md`, section 6.

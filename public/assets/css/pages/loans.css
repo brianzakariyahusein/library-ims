@@ -1,0 +1,3 @@
+.borrow-form select option:disabled {
+    color: var(--muted);
+}

@@ -20,7 +20,7 @@ Members are not actors. They are records managed by Admin and Staff.
 
 ### FR-01: Dashboard
 
-Status: Implemented (book, category, and copy totals; recently added books). Planned additions: active loans, overdue loans, and unpaid fines.
+Status: Implemented.
 
 The system shall provide a dashboard displaying a summary of library activity.
 
@@ -28,11 +28,11 @@ The system shall provide a dashboard displaying a summary of library activity.
 - Display the total number of book categories.
 - Display the total number of book copies.
 - Display recently added books.
-- Display the number of active loans, overdue loans, and unpaid fines (Planned).
+- Display the number of active loans, overdue loans, and unpaid fines, with the unpaid total in rupiah.
 
 ### FR-02: Book Listing
 
-Status: Implemented (table, pagination, search). Planned: sorting.
+Status: Implemented (table, pagination, search, sorting, CSV export).
 
 The system shall provide a page displaying all registered books.
 
@@ -40,7 +40,8 @@ The system shall provide a page displaying all registered books.
 - Provide access to book details.
 - Provide actions to add, edit, and delete books.
 - Support pagination when the number of records exceeds the display limit (10 per page).
-- Support sorting by title, author, and publication year (Planned).
+- Support sorting by title, author, publication year, and date added.
+- Export the books matching the current search and sort to a CSV file.
 
 ### FR-03: Add Book
 
@@ -59,16 +60,17 @@ Each book shall contain:
 - Publication Year
 - Total Copies
 - Description
+- Cover image (optional, JPG, PNG, or WebP, up to 2 MB)
 
 The system shall validate the submitted information before saving it to the database.
 
 ### FR-04: View Book Details
 
-Status: Implemented. Planned: show current availability and loan history for the book.
+Status: Implemented.
 
 The system shall allow users to view detailed information about a registered book.
 
-The displayed information shall include all available book attributes.
+The displayed information shall include all available book attributes, the current number of available copies, and the loan history of the book.
 
 ### FR-05: Update Book
 
@@ -80,13 +82,13 @@ The system shall validate the submitted information before updating the database
 
 ### FR-06: Delete Book
 
-Status: Implemented. Planned: block deletion while the book has active loans.
+Status: Implemented.
 
 The system shall allow users to delete book records.
 
 The system shall require confirmation before executing the deletion.
 
-The system shall not delete a book that has active loans.
+The system shall not delete a book that is on loan or that has any loan record. Loan history is kept (see section 6, decision 8).
 
 ### FR-07: Book Search
 
@@ -126,7 +128,7 @@ The system shall validate book, category, shelf, member, staff, loan, and fine d
 
 ### FR-10: Authentication
 
-Status: Planned.
+Status: Implemented.
 
 The system shall require users to log in before accessing any page except the login page.
 
@@ -139,7 +141,7 @@ The system shall require users to log in before accessing any page except the lo
 
 ### FR-11: Staff Management
 
-Status: Planned. Admin only.
+Status: Implemented. Admin only.
 
 The system shall allow Admin to manage staff accounts.
 
@@ -152,7 +154,7 @@ The system shall allow Admin to manage staff accounts.
 
 ### FR-12: Member Management
 
-Status: Planned.
+Status: Implemented.
 
 The system shall allow Admin and Staff to manage members (people who borrow books).
 
@@ -160,11 +162,11 @@ The system shall allow Admin and Staff to manage members (people who borrow book
 - View and search members.
 - Update member details.
 - Set member status to active or suspended. Suspended members cannot borrow.
-- Delete a member only when the member has no loan history (Planned rule, see open questions).
+- Members are not deleted. Set the status to suspended to stop borrowing (see section 6, decision 5).
 
 ### FR-13: Shelf Management
 
-Status: Planned.
+Status: Implemented.
 
 The system shall allow Admin and Staff to manage shelves, which record where books are physically stored.
 
@@ -175,7 +177,7 @@ The system shall allow Admin and Staff to manage shelves, which record where boo
 
 ### FR-14: Borrowing
 
-Status: Planned.
+Status: Implemented.
 
 The system shall allow Admin and Staff to record a loan of a book to a member.
 
@@ -188,7 +190,7 @@ The system shall allow Admin and Staff to record a loan of a book to a member.
 
 ### FR-15: Returns
 
-Status: Planned.
+Status: Implemented.
 
 The system shall allow Admin and Staff to record the return of a borrowed book.
 
@@ -199,20 +201,20 @@ The system shall allow Admin and Staff to record the return of a borrowed book.
 
 ### FR-16: Fines
 
-Status: Planned.
+Status: Implemented.
 
 The system shall calculate and track fines for late returns.
 
 - Fine amount equals the number of overdue days multiplied by the configured daily rate.
 - Each fine belongs to one loan.
 - Fine status is unpaid, paid, or waived.
-- Staff can mark a fine as paid or waived. Only Admin can waive a fine (Planned rule, see open questions).
-- Suspend a member automatically while they have unpaid fines (Planned rule, see open questions).
+- Staff can mark a fine as paid or waived. Only Admin can waive a fine (see section 6).
+- Suspend a member automatically while they have unpaid fines (see section 6).
 - Display the list of fines with filter by status.
 
 ### FR-17: Navigation
 
-Status: Planned.
+Status: Implemented.
 
 The sidebar shall group pages under labeled sections.
 
@@ -267,9 +269,9 @@ The system shall protect application data against unauthorized access and common
 - Use prepared statements to prevent SQL injection.
 - Protect against Cross-Site Scripting (XSS) by escaping all output.
 - Protect against Cross-Site Request Forgery (CSRF) on all state-changing requests. Implemented.
-- Require authentication for all pages except login (Planned).
-- Enforce role-based access on every controller action (Planned).
-- Hash passwords with `password_hash()` (Planned).
+- Require authentication for all pages except login.
+- Enforce role-based access on every route.
+- Hash passwords with `password_hash()`.
 - Protect sensitive configuration and credentials.
 
 ### NFR-04: Reliability
@@ -278,7 +280,7 @@ The system shall maintain data consistency during database operations.
 
 Failed operations shall not result in incomplete or corrupted data.
 
-Borrowing and returns shall run inside database transactions so that copy counts and fines stay consistent (Planned).
+Borrowing and returns shall run inside database transactions so that copy counts and fines stay consistent (Implemented).
 
 ### NFR-05: Maintainability
 
@@ -286,7 +288,7 @@ The application shall use a structured and modular codebase.
 
 The source code shall be readable, maintainable, and suitable for collaborative development.
 
-Stylesheets are split per page or section (Planned). See the System Design document.
+Stylesheets are split per page or section. See the System Design document, section 7.2.
 
 ### NFR-06: Testability
 
@@ -324,7 +326,7 @@ The CI pipeline shall execute automated jobs using GitHub-hosted runners.
 
 The runner shall provide the required environment for application validation, testing, security scanning, and build processes.
 
-Note: `scheduled-integration.yml` currently uses a self-hosted runner. This conflicts with NFR-11 and needs a decision (see System Design, section 7.3).
+Note: `scheduled-integration.yml` runs on a GitHub-hosted runner and never pushes to a branch (see System Design, section 11.3).
 
 ---
 
@@ -339,28 +341,28 @@ The requirements are prioritized using the MoSCoW method.
 | Must Have | Input Validation | Implemented |
 | Must Have | Book Listing | Implemented |
 | Must Have | Book Search | Implemented |
-| Must Have | Authentication and Roles | Planned |
-| Must Have | Staff Management | Planned |
-| Must Have | Member Management | Planned |
-| Must Have | Borrowing and Returns | Planned |
-| Must Have | Fines | Planned |
+| Must Have | Authentication and Roles | Implemented |
+| Must Have | Staff Management | Implemented |
+| Must Have | Member Management | Implemented |
+| Must Have | Borrowing and Returns | Implemented |
+| Must Have | Fines | Implemented |
 | Must Have | Native PHP Development | Implemented |
 | Must Have | Docker Containerization | Implemented |
 | Must Have | Docker Compose Environment | Implemented |
 | Must Have | Automated Testing | Implemented |
 | Must Have | GitHub Actions CI | Implemented |
-| Must Have | GitHub-hosted Runner | Implemented for CI and CD. Scheduled integration pending (see NFR-11) |
+| Must Have | GitHub-hosted Runner | Implemented for CI, CD, and scheduled integration |
 | Must Have | Build Artifact Generation | Implemented |
-| Should Have | Dashboard | Implemented (loan statistics planned) |
+| Should Have | Dashboard | Implemented |
 | Should Have | Category Management (CRUD) | Implemented |
-| Should Have | Shelf Management (CRUD) | Planned |
-| Should Have | Navigation Sections in Sidebar | Planned |
+| Should Have | Shelf Management (CRUD) | Implemented |
+| Should Have | Navigation Sections in Sidebar | Implemented |
 | Should Have | Security Scanning | Implemented (`composer audit`) |
 | Should Have | Deployment Automation | Implemented (CD workflow, deploy job optional) |
 | Could Have | Pagination | Implemented |
-| Could Have | Book Sorting | Planned |
-| Could Have | Book Cover Images | Planned |
-| Could Have | Data Export (CSV) | Planned |
+| Could Have | Book Sorting | Implemented |
+| Could Have | Book Cover Images | Implemented |
+| Could Have | Data Export (CSV) | Implemented |
 | Won't Have | Public catalog for members or visitors | Excluded |
 | Won't Have | Member login or self-service | Excluded |
 | Won't Have | Book Reservations | Excluded |
@@ -393,26 +395,28 @@ The requirements are prioritized using the MoSCoW method.
 | AC-18 | The CI pipeline can generate and upload a build artifact. | Implemented |
 | AC-19 | The application can be packaged into a Docker image successfully. | Implemented |
 | AC-20 | The deployment process can be automated through the defined CD workflow. | Implemented |
-| AC-21 | Only authenticated users can access application pages. | Planned |
-| AC-22 | Staff users cannot access staff management pages. | Planned |
-| AC-23 | Admin can create, deactivate, and reset passwords for staff. | Planned |
-| AC-24 | A book cannot be borrowed when no copy is available. | Planned |
-| AC-25 | A member cannot borrow while suspended or at the loan limit. | Planned |
-| AC-26 | A late return creates a fine with the correct amount. | Planned |
-| AC-27 | A book with active loans cannot be deleted. | Planned |
-| AC-28 | A shelf with books cannot be deleted. | Planned |
-| AC-29 | Automated tests cover authentication, roles, borrowing, returns, and fines. | Planned |
+| AC-21 | Only authenticated users can access application pages. | Implemented |
+| AC-22 | Staff users cannot access staff management pages. | Implemented |
+| AC-23 | Admin can create, deactivate, and reset passwords for staff. | Implemented |
+| AC-24 | A book cannot be borrowed when no copy is available. | Implemented |
+| AC-25 | A member cannot borrow while suspended or at the loan limit. | Implemented |
+| AC-26 | A late return creates a fine with the correct amount. | Implemented |
+| AC-27 | A book with active loans cannot be deleted. | Implemented |
+| AC-28 | A shelf with books cannot be deleted. | Implemented |
+| AC-29 | Automated tests cover authentication, roles, borrowing, returns, and fines. | Implemented |
 
 ---
 
-## 6. Open Questions
+## 6. Decisions
 
-These items need a decision. The default in the design document is shown in parentheses.
+These decisions are applied in the code. Each one can be changed in configuration or in the code if the library needs a different rule.
 
-1. Loan period in days, and maximum active loans per member (14 days, 3 loans).
-2. Daily fine rate and currency (Indonesian rupiah, rate to be decided).
-3. Whether a fine blocks new loans until it is paid (yes).
-4. Whether Staff can waive fines or only mark them as paid (Admin only can waive).
-5. Whether a member with loan history can be deleted or only deactivated (deactivate only).
-6. Whether the first admin account is created by the seed file or by a CLI command (CLI command, to avoid a default password in the repository).
-7. Whether borrowing requires a member to be active in the system for a fixed period (no expiry in the first version).
+1. Loan period is 14 days and a member may have at most 3 active loans (`LOAN_DAYS`, `MAX_ACTIVE_LOANS`).
+2. The fine is Rp 1.000 per overdue day (`FINE_PER_DAY`). The amount is an assumption and should be confirmed by the library.
+3. An unpaid fine blocks new loans until it is paid. A late return suspends the member automatically.
+4. Staff can mark a fine as paid. Only Admin can waive a fine.
+5. Members are suspended, not deleted, so their loan history stays available.
+6. The first admin account is created with `bin/create-admin.php`. No default password is stored in the repository.
+7. Membership does not expire in the first version. A member can borrow as long as the status is active and there are no unpaid fines.
+8. A book that has any loan record cannot be deleted. The original rule only checked active loans, but a deleted book would also delete its history. This is a deliberate change.
+9. Known limitation: paying the last unpaid fine also reactivates a member who was suspended by an administrator. Keeping a separate flag for administrator suspensions is the planned fix.

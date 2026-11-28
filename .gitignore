@@ -17,3 +17,6 @@ desktop.ini
 .vscode/
 
 *.log
+# Uploaded book covers (keep the folder, ignore the files)
+public/assets/images/covers/*
+!public/assets/images/covers/.gitkeep

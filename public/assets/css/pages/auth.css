@@ -1,0 +1,38 @@
+.layout-guest {
+    display: block;
+    min-height: 100vh;
+    background: var(--bg);
+}
+
+.layout-guest .content {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 24px;
+}
+
+.login-card {
+    width: 100%;
+    max-width: 380px;
+    padding: 28px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+}
+
+.login-brand {
+    margin: 0 0 4px;
+    font-size: 22px;
+}
+
+.login-form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-top: 18px;
+}
+
+.login-form .button {
+    justify-content: center;
+}

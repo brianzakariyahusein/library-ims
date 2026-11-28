@@ -21,6 +21,7 @@ final class CategoryController
     {
         render('categories/index', [
             'title' => 'Categories',
+            'styles' => ['pages/categories.css'],
             'categories' => $this->categories->allWithBookCounts(),
             'errors' => [],
             'values' => [],
@@ -42,6 +43,7 @@ final class CategoryController
             http_response_code(422);
             render('categories/index', [
                 'title' => 'Categories',
+            'styles' => ['pages/categories.css'],
                 'categories' => $this->categories->allWithBookCounts(),
                 'errors' => $errors,
                 'values' => $data,
@@ -75,6 +77,7 @@ final class CategoryController
             http_response_code(422);
             render('categories/index', [
                 'title' => 'Categories',
+            'styles' => ['pages/categories.css'],
                 'categories' => $this->categories->allWithBookCounts(),
                 'errors' => $errors,
                 'values' => $data,

@@ -3,7 +3,7 @@
     <div class="alert alert-error" role="alert">Please fix the highlighted fields.</div>
 <?php endif; ?>
 
-<form method="post" action="<?= e($action) ?>" class="form" novalidate>
+<form method="post" action="<?= e($action) ?>" class="form" enctype="multipart/form-data" novalidate>
     <?= csrf_field() ?>
 
     <div class="field">
@@ -39,6 +39,20 @@
     </div>
 
     <div class="field">
+        <label for="shelf_id">Shelf (optional)</label>
+        <select id="shelf_id" name="shelf_id">
+            <option value="">No shelf yet</option>
+            <?php foreach ($shelves as $shelf): ?>
+                <option value="<?= (int) $shelf['id'] ?>"
+                    <?= (int) ($values['shelf_id'] ?? 0) === (int) $shelf['id'] ? 'selected' : '' ?>>
+                    <?= e($shelf['code']) ?> &middot; <?= e($shelf['name']) ?>
+                </option>
+            <?php endforeach; ?>
+        </select>
+        <?php if (isset($errors['shelf_id'])): ?><p class="error"><?= e($errors['shelf_id']) ?></p><?php endif; ?>
+    </div>
+
+    <div class="field">
         <label for="publisher">Publisher</label>
         <input id="publisher" name="publisher" value="<?= e($values['publisher'] ?? '') ?>" required>
         <?php if (isset($errors['publisher'])): ?><p class="error"><?= e($errors['publisher']) ?></p><?php endif; ?>
@@ -56,6 +70,20 @@
         <input id="total_copies" name="total_copies" type="number" min="0"
                value="<?= e($values['total_copies'] ?? '') ?>" required>
         <?php if (isset($errors['total_copies'])): ?><p class="error"><?= e($errors['total_copies']) ?></p><?php endif; ?>
+    </div>
+
+    <div class="field field-wide">
+        <label for="cover">Cover image (JPG, PNG, or WebP, up to 2 MB)</label>
+        <?php if (!empty($coverUrl)): ?>
+            <div class="cover-preview">
+                <img src="<?= e($coverUrl) ?>" alt="Current cover">
+                <label class="checkbox">
+                    <input type="checkbox" name="remove_cover" value="1"> Remove current cover
+                </label>
+            </div>
+        <?php endif; ?>
+        <input id="cover" name="cover" type="file" accept="image/jpeg,image/png,image/webp">
+        <?php if (isset($errors['cover'])): ?><p class="error"><?= e($errors['cover']) ?></p><?php endif; ?>
     </div>
 
     <div class="field field-wide">

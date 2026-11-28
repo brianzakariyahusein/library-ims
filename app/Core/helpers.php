@@ -117,3 +117,23 @@ function abort(int $code, string $message): never
     ]);
     exit;
 }
+
+/**
+ * Format an amount as Indonesian rupiah, for example "Rp 12.000".
+ */
+function format_rupiah(int|float|string $amount): string
+{
+    return 'Rp ' . number_format((float) $amount, 0, ',', '.');
+}
+
+/**
+ * Format a stored date or datetime for display, for example "28 Nov 2026".
+ */
+function format_date(?string $value): string
+{
+    if ($value === null || $value === '') {
+        return '-';
+    }
+
+    return date('d M Y', strtotime($value));
+}

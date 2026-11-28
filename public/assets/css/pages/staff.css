@@ -1,0 +1,4 @@
+.form select:disabled {
+    background: #f3f4f6;
+    color: var(--muted);
+}

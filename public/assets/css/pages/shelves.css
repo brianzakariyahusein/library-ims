@@ -1,0 +1,15 @@
+.shelf-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    margin: 0;
+}
+
+.shelf-form input {
+    max-width: 240px;
+}
+
+.shelf-form input[name="name"] {
+    max-width: 360px;
+}

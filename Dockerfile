@@ -14,4 +14,7 @@ RUN composer install --no-dev --no-interaction --no-progress --prefer-dist --opt
 
 COPY . .
 
+RUN mkdir -p public/assets/images/covers \
+    && chown -R www-data:www-data public/assets/images
+
 EXPOSE 80

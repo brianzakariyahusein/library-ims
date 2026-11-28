@@ -1,15 +1,35 @@
-<?php require __DIR__ . '/../layouts/header.php'; ?>
+<?php
+require __DIR__ . '/../layouts/header.php';
+
+$sortLink = static function (string $column) use ($sort, $dir, $search): string {
+    $nextDir = ($sort === $column && $dir === 'asc') ? 'desc' : 'asc';
+
+    return url('books') . '?' . http_build_query(['q' => $search, 'sort' => $column, 'dir' => $nextDir]);
+};
+$sortMark = static function (string $column) use ($sort, $dir): string {
+    if ($sort !== $column) {
+        return '';
+    }
+
+    return $dir === 'asc' ? ' &uarr;' : ' &darr;';
+};
+?>
 
 <section class="panel">
     <div class="panel-head">
         <form class="search" method="get" action="<?= e(url('books')) ?>">
+            <input type="hidden" name="sort" value="<?= e($sort) ?>">
+            <input type="hidden" name="dir" value="<?= e($dir) ?>">
             <input type="search" name="q" value="<?= e($search) ?>" placeholder="Search title, author, or ISBN">
             <button type="submit" class="button secondary">Search</button>
             <?php if ($search !== ''): ?>
                 <a class="button ghost" href="<?= e(url('books')) ?>">Clear</a>
             <?php endif; ?>
         </form>
-        <a class="button" href="<?= e(url('books/create')) ?>">Add book</a>
+        <div class="toolbar">
+            <a class="button ghost" href="<?= e(url('books/export') . '?' . http_build_query(['q' => $search, 'sort' => $sort, 'dir' => $dir])) ?>">Export CSV</a>
+            <a class="button" href="<?= e(url('books/create')) ?>">Add book</a>
+        </div>
     </div>
 
     <?php if ($books === []): ?>
@@ -20,12 +40,13 @@
         <table>
             <thead>
             <tr>
-                <th>Title</th>
-                <th>Author</th>
+                <th><a href="<?= e($sortLink('title')) ?>">Title<?= $sortMark('title') ?></a></th>
+                <th><a href="<?= e($sortLink('author')) ?>">Author<?= $sortMark('author') ?></a></th>
                 <th>ISBN</th>
                 <th>Category</th>
-                <th>Year</th>
-                <th>Copies</th>
+                <th>Shelf</th>
+                <th><a href="<?= e($sortLink('publication_year')) ?>">Year<?= $sortMark('publication_year') ?></a></th>
+                <th>Available</th>
                 <th class="actions">Actions</th>
             </tr>
             </thead>
@@ -36,8 +57,11 @@
                     <td><?= e($book['author']) ?></td>
                     <td><?= e($book['isbn']) ?></td>
                     <td><?= e($book['category_name']) ?></td>
+                    <td><?= $book['shelf_code'] !== null ? e($book['shelf_code']) : '<span class="muted">-</span>' ?></td>
                     <td><?= (int) $book['publication_year'] ?></td>
-                    <td><?= (int) $book['total_copies'] ?></td>
+                    <td>
+                        <?= (int) $book['available_copies'] ?> / <?= (int) $book['total_copies'] ?>
+                    </td>
                     <td class="actions">
                         <a href="<?= e(url('books/' . $book['id'] . '/edit')) ?>">Edit</a>
                         <form method="post" action="<?= e(url('books/' . $book['id'] . '/delete')) ?>"
@@ -54,16 +78,11 @@
 
     <p class="meta"><?= (int) $total ?> book<?= $total === 1 ? '' : 's' ?> found</p>
 
-    <?php if ($totalPages > 1): ?>
-        <nav class="pagination" aria-label="Pagination">
-            <?php for ($p = 1; $p <= $totalPages; $p++): ?>
-                <a class="<?= $p === $page ? 'active' : '' ?>"
-                   href="<?= e(url('books') . '?' . http_build_query(['q' => $search, 'page' => $p])) ?>">
-                    <?= $p ?>
-                </a>
-            <?php endfor; ?>
-        </nav>
-    <?php endif; ?>
+    <?php
+    $basePath = 'books';
+    $query = ['q' => $search, 'sort' => $sort, 'dir' => $dir];
+    require __DIR__ . '/../layouts/pagination.php';
+    ?>
 </section>
 
 <?php require __DIR__ . '/../layouts/footer.php'; ?>

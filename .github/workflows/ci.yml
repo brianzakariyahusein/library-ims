@@ -44,7 +44,7 @@ jobs:
         run: composer install --no-interaction --prefer-dist --no-progress
 
       - name: Validate PHP syntax
-        run: find app config public tests -name '*.php' -print0 | xargs -0 -n1 -P4 php -l
+        run: find app bin config public tests -name '*.php' -print0 | xargs -0 -n1 -P4 php -l
 
       - name: Apply database schema
         run: mysql -h 127.0.0.1 -uroot -proot library_test < database/schema.sql
@@ -68,7 +68,7 @@ jobs:
         run: |
           mkdir -p dist
           zip -r dist/library-management-system.zip \
-            app config database public docker \
+            app bin config database public docker \
             Dockerfile compose.yaml composer.json composer.lock \
             .env.example README.md docs
 
