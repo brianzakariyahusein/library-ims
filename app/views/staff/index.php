@@ -35,7 +35,7 @@
                         : '<span class="badge badge-danger">Deactivated</span>' ?>
                 </td>
                 <td class="actions">
-                    <a href="<?= e(url('staff/' . $person['id'] . '/edit')) ?>">Edit</a>
+                    <a href="<?= e(url('staff/' . $person['id'] . '/edit')) ?>"><i class="fa-solid fa-pen-to-square" style="color: rgb(173, 173, 173);"></i></a>
                     <?php if ((int) $person['id'] !== $currentId): ?>
                         <form method="post" action="<?= e(url('staff/' . $person['id'] . '/status')) ?>"
                               data-confirm="<?= (int) $person['is_active'] === 1 ? 'Deactivate this account? The user cannot log in.' : 'Activate this account?' ?>">

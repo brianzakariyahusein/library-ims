@@ -41,7 +41,7 @@
                         <form method="post" action="<?= e(url('categories/' . $category['id'] . '/delete')) ?>"
                               data-confirm="Delete category &quot;<?= e($category['name']) ?>&quot;?">
                             <?= csrf_field() ?>
-                            <button type="submit" class="link danger">Delete</button>
+                            <button type="submit" class="link danger"><i class="fa-solid fa-trash" style="color: rgb(173, 173, 173);"></i></button>
                         </form>
                     </td>
                 </tr>

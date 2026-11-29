@@ -18,6 +18,8 @@ services:
       db:
         condition: service_healthy
     restart: unless-stopped
+    volumes:
+      - ./:/var/www/html
 
   db:
     image: mysql:8.4

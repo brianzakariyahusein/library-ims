@@ -319,6 +319,26 @@ textarea {
     text-decoration: none;
 }
 
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.button .fa-solid {
+    margin-right: 6px;
+}
+
+.actions a .fa-solid {
+    font-size: 15px;
+}
+
 @media (max-width: 760px) {
     .form {
         grid-template-columns: 1fr;
