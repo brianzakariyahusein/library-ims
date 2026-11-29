@@ -50,11 +50,11 @@
                         <td><?= e($shelf['name']) ?></td>
                         <td><?= (int) $shelf['book_count'] ?></td>
                         <td class="actions">
-                            <a href="<?= e(url('shelves?edit=' . $shelf['id'])) ?>">Edit</a>
+                            <a href="<?= e(url('shelves?edit=' . $shelf['id'])) ?>"><i class="fa-solid fa-pen-to-square" style="color: rgb(173, 173, 173);"></i></a>
                             <form method="post" action="<?= e(url('shelves/' . $shelf['id'] . '/delete')) ?>"
                                   data-confirm="Delete shelf &quot;<?= e($shelf['code']) ?>&quot;?">
                                 <?= csrf_field() ?>
-                                <button type="submit" class="link danger">Delete</button>
+                                <button type="submit" class="link danger"><i class="fa-solid fa-trash" style="color: rgb(173, 173, 173);"></i></button>
                             </form>
                         </td>
                     <?php endif; ?>

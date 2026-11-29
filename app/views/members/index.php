@@ -43,7 +43,7 @@
                         <?php endif; ?>
                     </td>
                     <td class="actions">
-                        <a href="<?= e(url('members/' . $member['id'] . '/edit')) ?>">Edit</a>
+                        <a href="<?= e(url('members/' . $member['id'] . '/edit')) ?>"><i class="fa-solid fa-pen-to-square" style="color: rgb(173, 173, 173);"></i></a>
                     </td>
                 </tr>
             <?php endforeach; ?>

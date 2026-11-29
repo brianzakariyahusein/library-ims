@@ -63,11 +63,11 @@ $sortMark = static function (string $column) use ($sort, $dir): string {
                         <?= (int) $book['available_copies'] ?> / <?= (int) $book['total_copies'] ?>
                     </td>
                     <td class="actions">
-                        <a href="<?= e(url('books/' . $book['id'] . '/edit')) ?>">Edit</a>
+                        <a href="<?= e(url('books/' . $book['id'] . '/edit')) ?>"><i class="fa-solid fa-pen-to-square" style="color: rgb(173, 173, 173);"></i></a>
                         <form method="post" action="<?= e(url('books/' . $book['id'] . '/delete')) ?>"
                               data-confirm="Delete &quot;<?= e($book['title']) ?>&quot;?">
                             <?= csrf_field() ?>
-                            <button type="submit" class="link danger">Delete</button>
+                            <button type="submit" class="link danger"><i class="fa-solid fa-trash" style="color: rgb(173, 173, 173);"></i></button>
                         </form>
                     </td>
                 </tr>
