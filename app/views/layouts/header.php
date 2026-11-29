@@ -14,6 +14,7 @@ $guest = $guest ?? false;
     <link rel="stylesheet" href="<?= e(url('assets/css/base.css')) ?>">
     <link rel="stylesheet" href="<?= e(url('assets/css/layout.css')) ?>">
     <link rel="stylesheet" href="<?= e(url('assets/css/components.css')) ?>">
+    <link rel="stylesheet" href="<?= e(url('assets/css/icon.css')) ?>">
     <?php foreach ($styles as $style): ?>
         <link rel="stylesheet" href="<?= e(url('assets/css/' . $style)) ?>">
     <?php endforeach; ?>

@@ -15,49 +15,65 @@ $isAdmin = Auth::isAdmin();
 
 $sections = [
     'OVERVIEW' => [
-        ['label' => 'Dashboard', 'path' => '/', 'admin' => false],
+        ['label' => 'Dashboard', 'path' => '/', 'icon' => 'dashboard', 'admin' => false],
     ],
     'CATALOG' => [
-        ['label' => 'Books', 'path' => '/books', 'admin' => false],
-        ['label' => 'Categories', 'path' => '/categories', 'admin' => false],
-        ['label' => 'Shelves', 'path' => '/shelves', 'admin' => false],
+        ['label' => 'Books', 'path' => '/books', 'icon' => 'books', 'admin' => false],
+        ['label' => 'Categories', 'path' => '/categories', 'icon' => 'categories', 'admin' => false],
+        ['label' => 'Shelves', 'path' => '/shelves', 'icon' => 'shelves', 'admin' => false],
     ],
     'CIRCULATION' => [
-        ['label' => 'Borrow', 'path' => '/borrow', 'admin' => false],
-        ['label' => 'Returns', 'path' => '/returns', 'admin' => false],
-        ['label' => 'Fines', 'path' => '/fines', 'admin' => false],
+        ['label' => 'Borrow', 'path' => '/borrow', 'icon' => 'borrow', 'admin' => false],
+        ['label' => 'Returns', 'path' => '/returns', 'icon' => 'returns', 'admin' => false],
+        ['label' => 'Fines', 'path' => '/fines', 'icon' => 'fines', 'admin' => false],
     ],
     'USERS' => [
-        ['label' => 'Members', 'path' => '/members', 'admin' => false],
-        ['label' => 'Staff', 'path' => '/staff', 'admin' => true],
+        ['label' => 'Members', 'path' => '/members', 'icon' => 'members', 'admin' => false],
+        ['label' => 'Staff', 'path' => '/staff', 'icon' => 'staff', 'admin' => true],
     ],
 ];
 ?>
+
 <aside class="sidebar">
-    <div class="brand">&#128218; Library IMS</div>
-    <nav>
+    <div class="brand">
+        <span class="icon icon-library"></span>
+        <span>Library IMS</span>
+    </div>
+
+    <nav class="sidebar-nav">
         <?php foreach ($sections as $label => $items): ?>
             <?php $visible = array_filter($items, static fn (array $item): bool => !$item['admin'] || $isAdmin); ?>
             <?php if ($visible === []) { continue; } ?>
+
             <div class="nav-group">
                 <p class="nav-label"><?= e($label) ?></p>
+
                 <?php foreach ($visible as $item): ?>
-                    <a href="<?= e(url(ltrim($item['path'], '/'))) ?>" class="<?= $isActive($item['path']) ?>">
-                        <?= e($item['label']) ?>
+                    <a
+                        href="<?= e(url(ltrim($item['path'], '/'))) ?>"
+                        class="sidebar-link <?= e($isActive($item['path'])) ?>"
+                    >
+                        <span class="icon icon-<?= e($item['icon']) ?>"></span>
+                        <span><?= e($item['label']) ?></span>
                     </a>
                 <?php endforeach; ?>
             </div>
         <?php endforeach; ?>
     </nav>
+
     <div class="sidebar-footer">
         <?php if ($currentUser !== null): ?>
             <p class="sidebar-user">
                 <strong><?= e($currentUser['name']) ?></strong><br>
                 <span><?= $isAdmin ? 'Administrator' : 'Staff' ?></span>
             </p>
-            <form method="post" action="<?= e(url('logout')) ?>">
+
+            <form method="post" action="<?= e(url('logout')) ?>" class="sidebar-logout-form">
                 <?= csrf_field() ?>
-                <button type="submit" class="link">Log out</button>
+                <button type="submit" class="sidebar-link sidebar-logout">
+                    <span class="icon icon-logout"></span>
+                    <span>Log out</span>
+                </button>
             </form>
         <?php endif; ?>
     </div>

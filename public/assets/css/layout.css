@@ -7,22 +7,30 @@
     display: flex;
     flex-direction: column;
     width: 220px;
+    flex-shrink: 0;
     padding: 24px 16px;
     background: var(--sidebar);
     color: #e5e7eb;
 }
 
 .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
     margin-bottom: 24px;
     font-size: 18px;
     font-weight: 700;
     color: #fff;
 }
 
-.sidebar nav {
+.brand .icon {
+    font-size: 22px;
+}
+
+.sidebar-nav {
     display: flex;
     flex-direction: column;
-    gap: 18px;
+    gap: 16px;
 }
 
 .nav-group {
@@ -40,17 +48,38 @@
     color: #64748b;
 }
 
-.sidebar nav a {
+.sidebar-link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
     padding: 9px 12px;
+    border: 0;
     border-radius: 8px;
     color: #cbd5e1;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    text-align: left;
+    background: transparent;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
 }
 
-.sidebar nav a:hover,
-.sidebar nav a.active {
+.sidebar-link:hover {
     background: #1f2937;
     color: #fff;
     text-decoration: none;
+}
+
+.sidebar-link.active {
+    background: var(--brand);
+    color: #fff;
+}
+
+.sidebar-link .icon {
+    font-size: 18px;
 }
 
 .sidebar-footer {
@@ -71,9 +100,28 @@
 .sidebar-user {
     margin: 0;
     line-height: 1.4;
+    padding: 0 12px;
 }
 
 .sidebar-user strong {
+    color: #fff;
+}
+
+.sidebar-logout-form {
+    margin-top: 8px;
+}
+
+.sidebar-logout {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.sidebar-logout:hover {
+    background: #1f2937;
     color: #fff;
 }
 
@@ -102,7 +150,7 @@
         padding: 16px;
     }
 
-    .sidebar nav {
+    .sidebar-nav {
         flex-direction: row;
         flex-wrap: wrap;
         gap: 12px;

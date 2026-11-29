@@ -1,0 +1,68 @@
+.icon {
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    flex-shrink: 0;
+    background-color: currentColor;
+    mask-repeat: no-repeat;
+    mask-position: center;
+    mask-size: contain;
+    -webkit-mask-repeat: no-repeat;
+    -webkit-mask-position: center;
+    -webkit-mask-size: contain;
+}
+
+.icon-dashboard {
+    mask-image: url("../images/icons/dashboard-icon.svg");
+    -webkit-mask-image: url("../images/icons/dashboard-icon.svg");
+}
+
+.icon-books {
+    mask-image: url("../images/icons/book-icon.svg");
+    -webkit-mask-image: url("../images/icons/book-icon.svg");
+}
+
+.icon-categories {
+    mask-image: url("../images/icons/categories-icon.svg");
+    -webkit-mask-image: url("../images/icons/categories-icon.svg");
+}
+
+.icon-shelves {
+    mask-image: url("../images/icons/shelves-icon.svg");
+    -webkit-mask-image: url("../images/icons/shelves-icon.svg");
+}
+
+.icon-borrow {
+    mask-image: url("../images/icons/borrow-icon.svg");
+    -webkit-mask-image: url("../images/icons/borrow-icon.svg");
+}
+
+.icon-returns {
+    mask-image: url("../images/icons/return-icon.svg");
+    -webkit-mask-image: url("../images/icons/return-icon.svg");
+}
+
+.icon-fines {
+    mask-image: url("../images/icons/fines-icon.svg");
+    -webkit-mask-image: url("../images/icons/fines-icon.svg");
+}
+
+.icon-members {
+    mask-image: url("../images/icons/member-icon.svg");
+    -webkit-mask-image: url("../images/icons/member-icon.svg");
+}
+
+.icon-staff {
+    mask-image: url("../images/icons/staff-icon.svg");
+    -webkit-mask-image: url("../images/icons/staff-icon.svg");
+}
+
+.icon-library {
+    mask-image: url("../images/icons/library-icon.svg");
+    -webkit-mask-image: url("../images/icons/library-icon.svg");
+}
+
+.icon-logout {
+    mask-image: url("../images/icons/logout-icon.svg");
+    -webkit-mask-image: url("../images/icons/logout-icon.svg");
+}
