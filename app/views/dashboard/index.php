@@ -37,30 +37,30 @@
     <?php if ($recent === []): ?>
         <p class="empty">No books yet. Add your first book to get started.</p>
     <?php else: ?>
-        <table>
-            <thead>
-            <tr>
-                <th>Title</th>
-                <th>Author</th>
-                <th>Category</th>
-                <th>Year</th>
-                <th>Copies</th>
-                <th></th>
-            </tr>
-            </thead>
-            <tbody>
-            <?php foreach ($recent as $book): ?>
+        <div class="table-wrapper">
+            <table>
+                <thead>
                 <tr>
-                    <td><?= e($book['title']) ?></td>
-                    <td><?= e($book['author']) ?></td>
-                    <td><?= e($book['category_name']) ?></td>
-                    <td><?= (int) $book['publication_year'] ?></td>
-                    <td><?= (int) $book['total_copies'] ?></td>
-                    <td><a href="<?= e(url('books/' . $book['id'])) ?>">View</a></td>
+                    <th>Title</th>
+                    <th>Author</th>
+                    <th>Category</th>
+                    <th>Year</th>
+                    <th>Copies</th>
                 </tr>
-            <?php endforeach; ?>
-            </tbody>
-        </table>
+                </thead>
+                <tbody>
+                <?php foreach ($recent as $book): ?>
+                    <tr onclick="window.location.href='<?= e(url('books/' . $book['id'])) ?>'"style="cursor: pointer;">
+                        <td><?= e($book['title']) ?></td>
+                        <td><?= e($book['author']) ?></td>
+                        <td><?= e($book['category_name']) ?></td>
+                        <td><?= (int) $book['publication_year'] ?></td>
+                        <td><?= (int) $book['total_copies'] ?></td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
     <?php endif; ?>
 </section>
 

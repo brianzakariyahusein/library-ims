@@ -17,7 +17,8 @@
             <?= $search !== '' ? 'No active loans match your search.' : 'No books are currently on loan.' ?>
         </p>
     <?php else: ?>
-        <table>
+        <div class="table-wrapper">
+            <table>
             <thead>
             <tr>
                 <th>Member</th>
@@ -56,6 +57,7 @@
             <?php endforeach; ?>
             </tbody>
         </table>
+        </div>
     <?php endif; ?>
 
     <p class="meta"><?= (int) $total ?> active loan<?= $total === 1 ? '' : 's' ?></p>

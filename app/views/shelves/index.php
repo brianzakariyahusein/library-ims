@@ -23,45 +23,47 @@
     <?php if ($shelves === []): ?>
         <p class="empty">No shelves yet. Add a shelf to record where books are stored.</p>
     <?php else: ?>
-        <table>
-            <thead>
-            <tr>
-                <th>Code</th>
-                <th>Name or location</th>
-                <th>Books</th>
-                <th class="actions">Actions</th>
-            </tr>
-            </thead>
-            <tbody>
-            <?php foreach ($shelves as $shelf): ?>
+        <div class="table-wrapper">
+            <table>
+                <thead>
                 <tr>
-                    <?php if ($editingId === (int) $shelf['id']): ?>
-                        <td colspan="4">
-                            <form method="post" action="<?= e(url('shelves/' . $shelf['id'])) ?>" class="shelf-form">
-                                <?= csrf_field() ?>
-                                <input name="code" value="<?= e($values['code'] ?? '') ?>" required>
-                                <input name="name" value="<?= e($values['name'] ?? '') ?>" required>
-                                <button type="submit" class="button secondary">Save</button>
-                                <a class="button ghost" href="<?= e(url('shelves')) ?>">Cancel</a>
-                            </form>
-                        </td>
-                    <?php else: ?>
-                        <td><strong><?= e($shelf['code']) ?></strong></td>
-                        <td><?= e($shelf['name']) ?></td>
-                        <td><?= (int) $shelf['book_count'] ?></td>
-                        <td class="actions">
-                            <a href="<?= e(url('shelves?edit=' . $shelf['id'])) ?>"><i class="fa-solid fa-pen-to-square" style="color: rgb(173, 173, 173);"></i></a>
-                            <form method="post" action="<?= e(url('shelves/' . $shelf['id'] . '/delete')) ?>"
-                                  data-confirm="Delete shelf &quot;<?= e($shelf['code']) ?>&quot;?">
-                                <?= csrf_field() ?>
-                                <button type="submit" class="link danger"><i class="fa-solid fa-trash" style="color: rgb(173, 173, 173);"></i></button>
-                            </form>
-                        </td>
-                    <?php endif; ?>
+                    <th>Code</th>
+                    <th>Name or location</th>
+                    <th>Books</th>
+                    <th class="actions">Actions</th>
                 </tr>
-            <?php endforeach; ?>
-            </tbody>
-        </table>
+                </thead>
+                <tbody>
+                <?php foreach ($shelves as $shelf): ?>
+                    <tr>
+                        <?php if ($editingId === (int) $shelf['id']): ?>
+                            <td colspan="4">
+                                <form method="post" action="<?= e(url('shelves/' . $shelf['id'])) ?>" class="shelf-form">
+                                    <?= csrf_field() ?>
+                                    <input name="code" value="<?= e($values['code'] ?? '') ?>" required>
+                                    <input name="name" value="<?= e($values['name'] ?? '') ?>" required>
+                                    <button type="submit" class="button secondary">Save</button>
+                                    <a class="button ghost" href="<?= e(url('shelves')) ?>">Cancel</a>
+                                </form>
+                            </td>
+                        <?php else: ?>
+                            <td><strong><?= e($shelf['code']) ?></strong></td>
+                            <td><?= e($shelf['name']) ?></td>
+                            <td><?= (int) $shelf['book_count'] ?></td>
+                            <td class="actions">
+                                <a href="<?= e(url('shelves?edit=' . $shelf['id'])) ?>"><i class="fa-solid fa-pen-to-square" style="color: rgb(173, 173, 173);"></i></a>
+                                <form method="post" action="<?= e(url('shelves/' . $shelf['id'] . '/delete')) ?>"
+                                    data-confirm="Delete shelf &quot;<?= e($shelf['code']) ?>&quot;?">
+                                    <?= csrf_field() ?>
+                                    <button type="submit" class="link danger"><i class="fa-solid fa-trash" style="color: rgb(173, 173, 173);"></i></button>
+                                </form>
+                            </td>
+                        <?php endif; ?>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
     <?php endif; ?>
 </section>
 

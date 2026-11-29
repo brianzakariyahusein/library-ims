@@ -37,6 +37,7 @@ $sortMark = static function (string $column) use ($sort, $dir): string {
             <?= $search !== '' ? 'No books match your search.' : 'No books yet. Add your first book to get started.' ?>
         </p>
     <?php else: ?>
+    <div class="table-wrapper">
         <table>
             <thead>
             <tr>
@@ -52,8 +53,8 @@ $sortMark = static function (string $column) use ($sort, $dir): string {
             </thead>
             <tbody>
             <?php foreach ($books as $book): ?>
-                <tr>
-                    <td><a href="<?= e(url('books/' . $book['id'])) ?>"><?= e($book['title']) ?></a></td>
+                <tr onclick="window.location.href='<?= e(url('books/' . $book['id'])) ?>'"style="cursor: pointer;">
+                    <td><?= e($book['title']) ?></td>
                     <td><?= e($book['author']) ?></td>
                     <td><?= e($book['isbn']) ?></td>
                     <td><?= e($book['category_name']) ?></td>
@@ -65,7 +66,7 @@ $sortMark = static function (string $column) use ($sort, $dir): string {
                     <td class="actions">
                         <a href="<?= e(url('books/' . $book['id'] . '/edit')) ?>"><i class="fa-solid fa-pen-to-square" style="color: rgb(173, 173, 173);"></i></a>
                         <form method="post" action="<?= e(url('books/' . $book['id'] . '/delete')) ?>"
-                              data-confirm="Delete &quot;<?= e($book['title']) ?>&quot;?">
+                            data-confirm="Delete &quot;<?= e($book['title']) ?>&quot;?">
                             <?= csrf_field() ?>
                             <button type="submit" class="link danger"><i class="fa-solid fa-trash" style="color: rgb(173, 173, 173);"></i></button>
                         </form>
@@ -74,6 +75,7 @@ $sortMark = static function (string $column) use ($sort, $dir): string {
             <?php endforeach; ?>
             </tbody>
         </table>
+    </div>
     <?php endif; ?>
 
     <p class="meta"><?= (int) $total ?> book<?= $total === 1 ? '' : 's' ?> found</p>

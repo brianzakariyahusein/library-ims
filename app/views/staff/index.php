@@ -6,7 +6,8 @@
         <a class="button" href="<?= e(url('staff/create')) ?>">Add staff</a>
     </div>
 
-    <table>
+    <div class="table-wrapper">
+        <table>
         <thead>
         <tr>
             <th>Name</th>
@@ -50,6 +51,7 @@
         <?php endforeach; ?>
         </tbody>
     </table>
+    </div>
 </section>
 
 <?php require __DIR__ . '/../layouts/footer.php'; ?>

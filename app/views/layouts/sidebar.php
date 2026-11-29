@@ -27,10 +27,8 @@ $sections = [
         ['label' => 'Returns', 'path' => '/returns', 'admin' => false],
         ['label' => 'Fines', 'path' => '/fines', 'admin' => false],
     ],
-    'MEMBERS' => [
+    'USERS' => [
         ['label' => 'Members', 'path' => '/members', 'admin' => false],
-    ],
-    'ADMINISTRATION' => [
         ['label' => 'Staff', 'path' => '/staff', 'admin' => true],
     ],
 ];
