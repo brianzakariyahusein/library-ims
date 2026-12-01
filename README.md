@@ -1,5 +1,7 @@
 # Library Management System
 
+test auth
+
 An internal web application for library administrators and staff, built with native PHP and MySQL.
 
 It manages books, categories, shelves, members, borrowing, returns, and fines. The system is not for students or visitors. Only Admin and Staff log in to use it.
