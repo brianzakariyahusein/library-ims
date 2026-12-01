@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   integration:
-    name: Integration check (development + login-register)
+    name: Integration check (development + feature/redesign)
     runs-on: ubuntu-latest
 
     services:
@@ -44,7 +44,7 @@ jobs:
       - name: Build a temporary merge (not pushed)
         run: |
           git checkout -B integration-check origin/development
-          git merge --no-edit origin/feature/login-register
+          git merge --no-edit origin/feature/redesign
 
       - name: Set up PHP
         uses: shivammathur/setup-php@v2
