@@ -2,7 +2,7 @@ name: library-ims
 
 services:
   app:
-    image: ${APP_IMAGE:-library-ims-app:local}
+    image: ${APP_IMAGE:ghcr.io/brianzakariyahusein/library-ims:latest}
     build:
       context: .
     ports:
