@@ -1,0 +1,13 @@
+services:
+  app:
+    image: library-ims-app:local
+    build:
+      context: .
+    environment:
+      APP_ENV: ${APP_ENV:-local}
+    volumes:
+      - ./:/var/www/html
+      - vendor_data:/var/www/html/vendor
+
+volumes:
+  vendor_data:
