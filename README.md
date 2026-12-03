@@ -202,11 +202,38 @@ vendor/bin/phpunit
 
 To run integration tests against the Docker database, create a separate test database first. The tests drop and recreate their tables inside this database only:
 
-```bash
-docker compose exec db mysql -uroot -prootsecret -e "CREATE DATABASE IF NOT EXISTS library_test"
-DB_HOST=127.0.0.1 DB_PORT=3307 DB_NAME=library_test DB_USER=root DB_PASSWORD=rootsecret \
-  vendor/bin/phpunit
-```
+### Test Database
+
+1. Create the test database
+
+docker compose exec db mysql -uroot -p -e "CREATE DATABASE IF NOT EXISTS library_test"
+
+It will ask for the MySQL root password. Enter the value of DB_ROOT_PASSWORD from your .env.
+
+Or without the prompt:
+docker compose exec db sh -c "mysql -uroot -p'$MYSQL_ROOT_PASSWORD' -e 'CREATE DATABASE IF NOT EXISTS library_test'"
+
+2. Set the test environment and run PHPUnit
+
+set "DB_HOST=127.0.0.1"
+set "DB_PORT=3307"
+set "DB_NAME=library_test"
+set "DB_USER=root"
+set "DB_PASSWORD=your_DB_ROOT_PASSWORD"
+
+php vendor/bin/phpunit
+
+Only integration tests:
+php vendor/bin/phpunit --testsuite Integration --testdox
+
+One-line version
+set "DB_HOST=127.0.0.1" && set "DB_PORT=3307" && set "DB_NAME=library_test" && set "DB_USER=root" && set "DB_PASSWORD=your_DB_ROOT_PASSWORD" && php vendor/bin/phpunit
+
+Notes:
+- set only applies to the current Command Prompt window.
+- Use DB_ROOT_PASSWORD from .env, not the application’s DB_PASSWORD.
+- DB_PORT=3307 is the host port from DB_PORT_FORWARD.
+- The integration tests reset tables inside library_test; do not point them at library.
 
 On Windows PowerShell, set the variables with `$env:DB_HOST="127.0.0.1"` (and so on) before running PHPUnit.
 
