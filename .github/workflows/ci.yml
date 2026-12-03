@@ -2,10 +2,11 @@ name: CI
 
 on:
   push:
-    branches: 
+    branches:
       - main
       - development
       - 'feature/**'
+      - 'fix/**'
   pull_request:
     branches:
       - main
@@ -35,13 +36,13 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up PHP
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
-          extensions: pdo_mysql, mbstring
+          extensions: pdo_mysql, mbstring, fileinfo
           coverage: none
           tools: composer:v2
 
@@ -50,9 +51,6 @@ jobs:
 
       - name: Validate PHP syntax
         run: find app bin config public tests -name '*.php' -print0 | xargs -0 -n1 -P4 php -l
-
-      - name: Apply database schema
-        run: mysql -h 127.0.0.1 -uroot -proot library_test < database/schema.sql
 
       - name: Run tests
         env:
@@ -63,23 +61,8 @@ jobs:
           DB_PASSWORD: root
         run: vendor/bin/phpunit --testdox
 
-      - name: Security scan (dependency audit)
+      - name: Security scan
         run: composer audit --no-interaction
 
       - name: Build Docker image
         run: docker build -t library-ims:ci .
-
-      - name: Package build artifact
-        run: |
-          mkdir -p dist
-          zip -r dist/library-management-system.zip \
-            app bin config database public docker \
-            Dockerfile compose.yaml composer.json composer.lock \
-            .env.example README.md docs
-
-      - name: Upload build artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: library-management-system
-          path: dist/library-management-system.zip
-          if-no-files-found: error
