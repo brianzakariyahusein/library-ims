@@ -27,7 +27,7 @@
             <table>
                 <thead>
                 <tr>
-                    <th>Code</th>
+                    <th>Code ID</th>
                     <th>Name or location</th>
                     <th>Books</th>
                     <th class="actions">Actions</th>
