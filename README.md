@@ -1,6 +1,6 @@
 # Library Management System
 
-example
+example, for git example
 
 An internal web application for library administrators and staff, built with native PHP and MySQL.
 
